@@ -84,17 +84,10 @@ class McpControllerTest {
 
   @Test void searchIsRestrictedToTheGrantedSourceCategories() throws Exception {
     UUID user=UUID.randomUUID();
-    when(search.search(eq(user),eq("idea"),anySet(),eq(20),eq(0),isNull()))
+    when(search.search(eq(user),eq("idea"),anySet(),eq(20),eq(0),eq(false)))
         .thenReturn(new SearchService.Response(List.of(),false,false));
     controller.callTool(new McpController.Access(user,Set.of("notes")),Map.of("name","search","arguments",Map.of("q","idea")));
-    verify(search).search(eq(user),eq("idea"),eq(Set.of(SearchService.Type.NOTE)),eq(20),eq(0),isNull());
-  }
-
-  @Test void searchCanContinueFuzzyResultsOnLaterPages() throws Exception {
-    UUID user=UUID.randomUUID();
-    controller.callTool(new McpController.Access(user,Set.of("notes")),Map.of("name","search",
-        "arguments",Map.of("q","kubernetez","page",1,"size",10,"fuzzy",true)));
-    verify(search).search(eq(user),eq("kubernetez"),eq(Set.of(SearchService.Type.NOTE)),eq(10),eq(10),eq(true));
+    verify(search).search(eq(user),eq("idea"),eq(Set.of(SearchService.Type.NOTE)),eq(20),eq(0),eq(false));
   }
 
   @Test void categoryGrantIsCheckedBeforeCallingDomainService() {

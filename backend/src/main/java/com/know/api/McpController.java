@@ -183,7 +183,7 @@ public class McpController {
       Map.entry("logs_list","List retained logs. Pagination is zero-based: start at page 0 and advance by one until all relevant results are checked."), Map.entry("calendar_days","Read calendar days for an ISO date range (maximum one year)."),
       Map.entry("sessions_list","List retained time entries using page and size. Pagination is zero-based: start at page 0 and advance by one until all relevant results are checked."), Map.entry("activity_list","List recent activity."),
       Map.entry("report_read","Read report totals and category breakdowns for period WEEK, MONTH, or YEAR, or startDate/endDate. Daily rows are omitted by default; set includeDays=true to fetch a page of at most 31 days. Sankey data is not returned."),
-      Map.entry("labels_list","List labels."), Map.entry("search","Search across only the data categories granted to this token. The first page tries literal matches, then similar spellings if none match. Pass the returned fuzzy value on later pages to keep the same result set. Pagination is zero-based."),
+      Map.entry("labels_list","List labels."), Map.entry("search","Search across only the data categories granted to this token. Pagination is zero-based: start at page 0 and advance by one until all relevant results are checked."),
       Map.entry("paths_list","List retained paths; archived paths are marked. Pagination is zero-based: start at page 0 and advance by one until all relevant results are checked."), Map.entry("boards_list","List retained boards; archived boards are marked. Pagination is zero-based: start at page 0 and advance by one until all relevant results are checked."),
       Map.entry("board_cards","List cards for a user-owned board, including archived cards when requested. Pagination is zero-based: start at page 0 and advance by one until all relevant results are checked."));
     List<Map<String,Object>> tools=new ArrayList<>();
@@ -218,7 +218,6 @@ public class McpController {
     properties.put("page", Map.of("type", "integer"));
     properties.put("size", Map.of("type", "integer"));
     properties.put("q", Map.of("type", "string"));
-    properties.put("fuzzy", Map.of("type", "boolean"));
     properties.put("archived", Map.of("type", "boolean"));
     properties.put("startDate", Map.of("type", "string", "format", "date"));
     properties.put("endDate", Map.of("type", "string", "format", "date"));
@@ -247,7 +246,7 @@ public class McpController {
       case "paths_list" -> paths.findAllByUserIdOrderByUpdatedAtDesc(user,PageRequest.of(integer(a,"page",0),Math.min(100,Math.max(1,integer(a,"size",50))))).stream().map(p -> Map.of("id",p.getId(),"name",p.getName(),"description",Objects.toString(p.getDescription(),""),"status",p.getStatus(),"archived",p.getStatus()==PathStatus.ARCHIVED,"createdAt",p.getCreatedAt())).toList();
       case "boards_list" -> boards.findAllByUserIdOrderByUpdatedAtDesc(user,PageRequest.of(integer(a,"page",0),Math.min(100,Math.max(1,integer(a,"size",50))))).stream().map(b -> Map.of("id",b.getId(),"name",b.getName(),"pathId",Objects.toString(b.getPathId(),""),"archived",b.isArchived(),"hidden",b.isHidden(),"updatedAt",b.getUpdatedAt())).toList();
       case "board_cards" -> { UUID boardId=UUID.fromString(Objects.toString(a.get("boardId"),"")); Board board=boards.findByIdAndUserId(boardId,user).orElseThrow(()->new IllegalArgumentException("Board not found")); boolean archived=Boolean.TRUE.equals(a.get("archived")); var pageable=PageRequest.of(integer(a,"page",0),Math.min(100,Math.max(1,integer(a,"size",50)))); yield (archived ? cards.findAllByBoardIdAndArchivedAtNotNullOrderByUpdatedAtDesc(board.getId(),pageable) : cards.findAllByBoardIdAndArchivedAtIsNullOrderByStatusIdAscPositionAsc(board.getId(),pageable)).stream().map(c->Map.of("id",c.getId(),"title",c.getTitle(),"body",Objects.toString(c.getBody(),""),"archived",c.isArchived(),"statusId",c.getStatusId(),"priority",c.getPriority())).toList(); }
-      case "search" -> { int size=Math.min(50,Math.max(1,integer(a,"size",20))); int offset=Math.min(1000,integer(a,"page",0)*size); yield search.search(user,Objects.toString(a.get("q"),""),searchTypes(access.categories()),size,offset,(Boolean)a.get("fuzzy")); }
+      case "search" -> { int size=Math.min(50,Math.max(1,integer(a,"size",20))); int offset=Math.min(1000,integer(a,"page",0)*size); yield search.search(user,Objects.toString(a.get("q"),""),searchTypes(access.categories()),size,offset,false); }
       default -> throw new IllegalArgumentException("Unknown tool");
     };
     return Map.of("content",List.of(Map.of("type","text","text",json.writeValueAsString(value))),"isError",false);

@@ -56,7 +56,7 @@ These are MCP tools on the connected server, not separate REST endpoints. Calls 
 | logs_list | page is zero-based: start at 0; size defaults to 50 and is capped at 100. No date or text filter. |
 | activity_list | Latest 200 entries maximum; no date filter. |
 | labels_list | Lists labels, IDs, scopes, and system status. |
-| search | Send q; page is zero-based: start at 0; size defaults to 20 and is capped at 50; offset stops at 1,000. Literal matches are preferred; if none are found, similar spellings may be returned with fuzzy=true. Pass the returned fuzzy value on later pages. No date filter. |
+| search | Send q; page is zero-based: start at 0; size defaults to 20 and is capped at 50; offset stops at 1,000. No date filter. |
 | paths_list | page is zero-based: start at 0; size defaults to 50 and is capped at 100; archived paths are marked. |
 | boards_list | page is zero-based: start at 0; size defaults to 50 and is capped at 100; archived and hidden boards are marked. |
 | board_cards | Requires boardId; archived=true selects archived cards. Page is zero-based: start at 0; size defaults to 50 and is capped at 100. |
@@ -66,6 +66,6 @@ These are MCP tools on the connected server, not separate REST endpoints. Calls 
 1. For time totals, prefer report_read over adding up one page of sessions. For a custom range, include both dates; the end date is inclusive.
 2. “This week” means Monday through Sunday. “Last month” and “last year” mean the previous complete calendar periods, so calculate their explicit date bounds.
 3. To explore a label, get its exact name using labels_list, then search by that name. Search also matches direct text and matching paths; inspect via and viaName so you can explain why each result appeared.
-4. Pagination is zero-based: always start at page=0, then advance by one; inspect all relevant pages before concluding there are no records. Search may return fuzzy matches when literal matches are absent; pass the response's fuzzy value on every later page to keep the same result set. Search is capped at offset 1,000.
+4. Pagination is zero-based: always start at page=0, then advance by one; inspect all relevant pages before concluding there are no records. Search may return fuzzy matches when literal matches are absent, and is capped at offset 1,000.
 5. If a tool is absent or the token lacks a category, explain the needed category. Do not use another tool or endpoint to bypass the grant.
 6. Give concise answers with the date range, total or finding, and relevant path, label, or source. Mention limits when they affect the conclusion.

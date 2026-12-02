@@ -54,12 +54,6 @@ page size of 31. Sankey visualization data is not returned by MCP.
 `notes_list` returns compact note metadata. Use `note_get` with a `noteId` to
 retrieve one note's plain-text body; the rich-text JSON document is not exposed
 through MCP.
-`search` takes `q` and searches only granted record categories. On the first
-page it returns literal matches, or similar-spelling matches when nothing
-matches literally; the response's `fuzzy` flag identifies that fallback. For
-later pages, pass the same `q` and the returned `fuzzy` value with the next
-zero-based `page` so results remain in the same search mode. Optional `size`
-defaults to 20 and is capped at 50.
 
 ## Codex
 
