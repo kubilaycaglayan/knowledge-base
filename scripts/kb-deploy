@@ -8,9 +8,8 @@ checkout="${DEPLOY_CHECKOUT:-$HOME/knowledge-base-production}"
 
 usage() {
   cat <<'EOF'
-Usage: kb-deploy [start|redeploy|watch|status|last|help]
+Usage: kb-deploy [redeploy|watch|status|last|help]
 
-  start   Check verified main and deploy if a new commit is available
   redeploy Deploy the current branch in the current checkout
   watch   Follow automatic deployment and deploy-script logs (default)
   status  Show the watcher timer and deployed/checked-out commits
@@ -20,9 +19,6 @@ EOF
 }
 
 case "${1:-watch}" in
-  start)
-    exec systemctl --user start "$service"
-    ;;
   redeploy)
     repo_root="$(git -C "$PWD" rev-parse --show-toplevel 2>/dev/null)" || {
       echo 'Cannot redeploy: run kb-deploy redeploy from inside a Git checkout.' >&2
