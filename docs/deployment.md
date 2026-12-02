@@ -13,6 +13,9 @@ deployed again. The normal preflight, health checks, WebSocket probe, image
 pruning, and production volumes remain in effect.
 
 Use the `kb-deploy` helper on the production host to inspect the watcher.
+To deploy the current branch head, run `kb-deploy redeploy` from anywhere
+inside that branch's checkout. It runs the normal production deployment script
+from that checkout and refuses to overlap an automatic deployment.
 Running `kb-deploy` starts a live view of watcher and deploy-script logs;
 `kb-deploy status` shows the timer and deployed commit, and `kb-deploy last`
 shows recent log entries. Add a number to `last` to choose how many entries to
