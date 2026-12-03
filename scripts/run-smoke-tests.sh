@@ -444,6 +444,16 @@ fi
 other_auth="$(api "${content_json[@]}" --post-data="{\"email\":\"other-$email\",\"password\":\"correct-horse-battery\"}" http://localhost:8080/api/v1/auth/register)"
 other_token="$(printf '%s' "$other_auth" | sed -n 's/.*"token":"\([^"]*\)".*/\1/p')"
 other_header=(--header="Authorization: Bearer $other_token")
+owner_mcp_id="$(printf '%s' "$mcp_created" | sed -n 's/.*"id":"\([^"]*\)".*/\1/p')"
+[[ -n "$owner_mcp_id" ]]
+if api http://localhost:8080/api/v1/mcp-tokens >/dev/null; then
+  echo "MCP token management accepted an anonymous request" >&2
+  exit 1
+fi
+other_tokens="$(api "${other_header[@]}" http://localhost:8080/api/v1/mcp-tokens)"
+[[ "$other_tokens" != *"$owner_mcp_id"* ]]
+api "${other_header[@]}" --method=DELETE "http://localhost:8080/api/v1/mcp-tokens/$owner_mcp_id" >/dev/null
+api "${mcp_header[@]}" "${content_json[@]}" --post-data='{"jsonrpc":"2.0","id":7,"method":"tools/list","params":{}}' http://localhost:8080/mcp | grep -q 'notes_list'
 if api "${other_header[@]}" "http://localhost:8080/api/v1/paths/$path_id" >/dev/null; then
   echo "cross-user path access was allowed" >&2
   exit 1
@@ -452,6 +462,17 @@ note_payload="$(printf '{"pathId":"%s","title":"Smoke note","content":"{\\\"type
 note="$(api "${header[@]}" "${content_json[@]}" --post-data="$note_payload" http://localhost:8080/api/v1/notes)"
 note_id="$(printf '%s' "$note" | sed -n 's/.*"id":"\([^"]*\)".*/\1/p')"
 [[ -n "$note_id" ]]
+other_mcp_created="$(api "${other_header[@]}" "${content_json[@]}" --post-data='{"name":"Other account MCP isolation","categories":["notes"],"expiry":"fifteen_minutes"}' http://localhost:8080/api/v1/mcp-tokens)"
+other_mcp_secret="$(printf '%s' "$other_mcp_created" | sed -n 's/.*"secret":"\([^"]*\)".*/\1/p')"
+[[ -n "$other_mcp_secret" ]]
+other_mcp_header=(--header="Authorization: Bearer $other_mcp_secret")
+foreign_note_request="{\"jsonrpc\":\"2.0\",\"id\":6,\"method\":\"tools/call\",\"params\":{\"name\":\"note_get\",\"arguments\":{\"noteId\":\"$note_id\"}}}"
+foreign_note_response="$(api "${other_mcp_header[@]}" "${content_json[@]}" --post-data="$foreign_note_request" http://localhost:8080/mcp)"
+MCP_RESPONSE="$foreign_note_response" node -e 'const response=JSON.parse(process.env.MCP_RESPONSE); if (!response.error || response.result || JSON.stringify(response).includes("Persisted knowledge")) process.exit(1);'
+if api "${header[@]}" "${content_json[@]}" --post-data="$foreign_note_request" http://localhost:8080/mcp >/dev/null; then
+  echo "Account JWT was accepted as an MCP credential" >&2
+  exit 1
+fi
 mcp_note="$(api "${mcp_header[@]}" "${content_json[@]}" --post-data='{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"notes_list","arguments":{"page":0,"size":10}}}' http://localhost:8080/mcp)"
 MCP_RESPONSE="$mcp_note" node -e 'const result=JSON.parse(process.env.MCP_RESPONSE); const data=JSON.parse(result.result.content[0].text); if (!data.items.some(item=>item.title==="Smoke note" && item.retained===true && item.archived===false) || data.items.some(item=>"content" in item || "contentText" in item)) process.exit(1);'
 mcp_note_detail="$(api "${mcp_header[@]}" "${content_json[@]}" --post-data="{\"jsonrpc\":\"2.0\",\"id\":5,\"method\":\"tools/call\",\"params\":{\"name\":\"note_get\",\"arguments\":{\"noteId\":\"$note_id\"}}}" http://localhost:8080/mcp)"

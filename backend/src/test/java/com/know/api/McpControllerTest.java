@@ -128,7 +128,7 @@ class McpControllerTest {
     verify(knowledge).getNote(user,noteId);
   }
 
-  @Test void oauthBearerUsesThePersistedAudienceAndScopeGrant() throws Exception {
+  @Test void oauthBearerCannotUseStoredGrantScopesMissingFromAccessToken() throws Exception {
     UUID user = UUID.randomUUID();
     JdbcTemplate jdbc = mock(JdbcTemplate.class);
     JwtDecoder decoder = mock(JwtDecoder.class);
@@ -136,6 +136,7 @@ class McpControllerTest {
     when(provider.getIfAvailable()).thenReturn(decoder);
     var jwt = Jwt.withTokenValue("oauth-token").header("alg", "RS256")
         .subject(user.toString()).audience(List.of("https://kb.example.test/mcp"))
+        .claim("scope", List.of("kb:notes:read"))
         .issuedAt(java.time.Instant.now()).expiresAt(java.time.Instant.now().plusSeconds(300)).build();
     when(decoder.decode("oauth-token")).thenReturn(jwt);
     when(jdbc.query(anyString(), any(RowMapper.class), eq("oauth-token"), eq("https://kb.example.test/mcp")))
@@ -156,7 +157,14 @@ class McpControllerTest {
         "https://kb.example.test");
 
     assertEquals(200, response.getStatusCode().value());
-    verify(jdbc).query(contains("oauth2_authorization"), any(RowMapper.class),
+    String body = new ObjectMapper().writeValueAsString(response.getBody());
+    assertTrue(body.contains("notes_list"));
+    assertFalse(body.contains("logs_list"));
+    var denied = oauthController.handle("Bearer oauth-token", "application/json",
+        new ObjectMapper().writeValueAsBytes(Map.of("id", 2, "method", "tools/call", "params",
+            Map.of("name", "logs_list", "arguments", Map.of()))), "https://kb.example.test");
+    assertTrue(new ObjectMapper().writeValueAsString(denied.getBody()).contains("error"));
+    verify(jdbc, times(2)).query(contains("oauth2_authorization"), any(RowMapper.class),
         eq("oauth-token"), eq("https://kb.example.test/mcp"));
     verify(jdbc, never()).query(contains("mcp_access_token"), any(RowMapper.class), any());
   }
