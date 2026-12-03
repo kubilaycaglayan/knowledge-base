@@ -30,8 +30,10 @@ days without use. Reuse of a rotated refresh token revokes its grant. Manual
 MCP tokens remain available for direct clients such as Codex CLI and Claude.
 OAuth access tokens are RSA-signed, carry the exact MCP resource URI as their
 audience, and are checked for signature, issuer, audience, expiry, user, and
-granted categories on each MCP request. The signing key is persisted in the
-existing PostgreSQL database so deployed restarts do not invalidate active
+granted categories on each MCP request. When a refreshed access token has
+fewer scopes than the original grant, MCP honors the narrower token scopes.
+The signing key is persisted in the existing PostgreSQL database so deployed
+restarts do not invalidate active
 connections.
 
 The endpoint accepts MCP JSON-RPC `initialize`, `ping`, `tools/list`, and

@@ -2,6 +2,8 @@
 
 ## Integrations
 
+- [x] Restrict MCP OAuth reads to the intersection of the stored grant and the
+  current access token's scopes, including after a reduced-scope refresh.
 - [x] Cancel OpenAI consent without granting checked permissions or issuing an authorization code.
 - [x] Use the application theme control and palettes across OpenAI login, account confirmation, and consent; default to the system preference.
 
