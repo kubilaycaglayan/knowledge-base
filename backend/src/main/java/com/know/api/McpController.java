@@ -167,7 +167,22 @@ public class McpController {
       log.info("MCP OAuth bearer rejected reason=subject_does_not_match_grant");
       return null;
     }
-    return access;
+    Object scopeClaim = jwt.getClaim("scope");
+    Set<String> tokenCategories = (scopeClaim instanceof Collection<?> scopes
+        ? scopes.stream().map(Objects::toString)
+        : scopeClaim instanceof String scopes
+            ? Arrays.stream(scopes.split("\\s+"))
+            : java.util.stream.Stream.<String>empty())
+        .map(com.know.security.OpenAiScope::fromValue)
+        .flatMap(Optional::stream)
+        .map(com.know.security.OpenAiScope::category)
+        .filter(access.categories()::contains)
+        .collect(java.util.stream.Collectors.toUnmodifiableSet());
+    if (tokenCategories.isEmpty()) {
+      log.info("MCP OAuth bearer rejected reason=no_granted_token_scopes");
+      return null;
+    }
+    return new Access(access.user(), tokenCategories);
   }
 
   private static boolean looksLikeJwt(String token) {

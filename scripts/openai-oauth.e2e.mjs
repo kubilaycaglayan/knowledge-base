@@ -184,23 +184,24 @@ async function authorizeAndExchange(account, scopes, selectedScopes, { invalidVe
   for (const scope of scopes) assert.ok(renderedScopes.includes(scope), `Consent omitted requested scope ${scope}`);
   assert.match(consentHtml, /Choose the read-only categories/);
 
+  const consentBody = new URLSearchParams({
+    _csrf: field(consentHtml, "_csrf"),
+    client_id: field(consentHtml, "client_id"),
+    state: field(consentHtml, "state"),
+    user_oauth_approval: "true",
+  });
+  for (const scope of selectedScopes) consentBody.append("scope", scope);
   const consentResponse = await request(`${baseUrl}/oauth2/authorize`, {
     method: "POST",
     headers: { "content-type": "application/x-www-form-urlencoded" },
-    body: formBody({
-      _csrf: field(consentHtml, "_csrf"),
-      client_id: field(consentHtml, "client_id"),
-      state: field(consentHtml, "state"),
-      user_oauth_approval: "true",
-      scope: selectedScopes.join(" "),
-    }),
+    body: consentBody,
   });
   assert.equal(consentResponse.status, 302, "Consent did not return an authorization code");
   const callback = new URL(consentResponse.headers.get("location"));
   assert.equal(callback.searchParams.get("state"), state, "OAuth state did not survive the callback");
   assert.equal(callback.searchParams.get("iss"), baseUrl, "OAuth callback did not include the configured issuer");
   const code = callback.searchParams.get("code");
-  assert.ok(code, "OAuth callback did not contain an authorization code");
+  assert.ok(code, `OAuth callback did not contain an authorization code (error=${callback.searchParams.get("error")})`);
 
   const submittedVerifier = invalidVerifier ? randomBytes(48).toString("base64url") : verifier;
   const tokenResponse = await exchangeAuthorizationCode(code, submittedVerifier);
@@ -231,9 +232,10 @@ async function exchangeAuthorizationCode(code, verifier, target = resource) {
   });
 }
 
-async function exchangeRefresh(refreshToken, target = resource) {
+async function exchangeRefresh(refreshToken, target = resource, scope = null) {
   const values = { grant_type: "refresh_token", refresh_token: refreshToken };
   if (target) values.resource = target;
+  if (scope) values.scope = scope;
   return fetch(`${baseUrl}/oauth2/token`, {
     method: "POST",
     headers: {
@@ -244,13 +246,13 @@ async function exchangeRefresh(refreshToken, target = resource) {
   });
 }
 
-async function mcp(token) {
+async function mcp(token, method = "tools/list", params = {}) {
   const headers = { "content-type": "application/json" };
   if (token) headers.authorization = `Bearer ${token}`;
   return fetch(resource, {
     method: "POST",
     headers,
-    body: JSON.stringify({ jsonrpc: "2.0", id: randomUUID(), method: "tools/list", params: {} }),
+    body: JSON.stringify({ jsonrpc: "2.0", id: randomUUID(), method, params }),
   });
 }
 
@@ -304,6 +306,14 @@ async function main() {
 
   const owner = await createAccount("owner");
   const other = await createAccount("other");
+  const otherNoteResponse = await request(`${baseUrl}/api/v1/notes`, {
+    method: "POST", headers: { authorization: `Bearer ${other.token}`, "content-type": "application/json" },
+    body: JSON.stringify({ title: "Other account OAuth isolation",
+      content: '{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"private-other-account"}]}]}',
+      contentText: "private-other-account" }),
+  });
+  assert.equal(otherNoteResponse.status, 200);
+  const otherNoteId = (await otherNoteResponse.json()).id;
   const deniedState = randomBytes(24).toString("base64url");
   const deniedPage = await getConsentPage(owner.email, owner.password, ["kb:notes:read"], deniedState, pkcePair().challenge);
   const cancelForm = [...deniedPage.matchAll(/<form[^>]*>([\s\S]*?)<\/form>/g)]
@@ -332,6 +342,26 @@ async function main() {
   assert.equal(toolsResponse.status, 200);
   const toolNames = (await toolsResponse.json()).result.tools.map(({ name }) => name).sort();
   assert.deepEqual(toolNames, ["note_get", "notes_list", "search"]);
+  const oauthOnRest = await request(`${baseUrl}/api/v1/notes`, {
+    headers: { authorization: `Bearer ${authorization.access_token}` },
+  });
+  assert.equal(oauthOnRest.status, 401, "OAuth MCP access token was accepted by the REST API");
+  const foreignNote = await mcp(authorization.access_token, "tools/call",
+    { name: "note_get", arguments: { noteId: otherNoteId } });
+  assert.equal(foreignNote.status, 200);
+  const foreignNoteResult = await foreignNote.json();
+  assert.ok(foreignNoteResult.error, "Owner OAuth token read another user's note");
+  assert.equal(foreignNoteResult.result, undefined);
+  const ownerNotes = await mcp(authorization.access_token, "tools/call",
+    { name: "notes_list", arguments: {} });
+  assert.equal(ownerNotes.status, 200);
+  assert.ok(!JSON.stringify(await ownerNotes.json()).includes(otherNoteId),
+    "Owner OAuth token listed another user's note");
+  const deniedCategory = await mcp(authorization.access_token, "tools/call",
+    { name: "logs_list", arguments: {} });
+  assert.equal(deniedCategory.status, 200);
+  assert.ok((await deniedCategory.json()).error,
+    "OAuth token called a tool outside its approved categories");
 
   const ownerConnections = await request(`${baseUrl}/api/v1/openai-connections`, {
     headers: { authorization: `Bearer ${owner.token}` },
@@ -418,12 +448,35 @@ async function main() {
   assert.equal(replayBody.error, "invalid_grant", "Code replay did not use the OAuth invalid_grant response");
   assert.equal((await mcp(replayAuthorization.access_token)).status, 401, "Authorization code replay did not revoke the previously issued access token");
 
-  const switched = await authorizeAndExchange(other, ["kb:boards:read"], ["kb:boards:read"], { switchFrom: owner.email });
+  const switched = await authorizeAndExchange(other, ["kb:boards:read"],
+    ["kb:boards:read"], { switchFrom: owner.email });
   const switchedConnections = await request(`${baseUrl}/api/v1/openai-connections`, { headers: { authorization: `Bearer ${other.token}` } });
   assert.equal((await switchedConnections.json()).length, 1, "Switching did not create a grant for the selected user");
   assert.equal((await mcp(switched.access_token)).status, 200, "Switched account could not use its grant");
+  const otherNotesGrant = await authorizeAndExchange(other, ["kb:notes:read"], ["kb:notes:read"]);
+  const switchedNote = await mcp(otherNotesGrant.access_token, "tools/call",
+    { name: "note_get", arguments: { noteId: otherNoteId } });
+  assert.equal(switchedNote.status, 200);
+  assert.equal(JSON.parse((await switchedNote.json()).result.content[0].text).id, otherNoteId,
+    "Switched OAuth token did not read its own note");
+  const wideGrant = await authorizeAndExchange(other, ["kb:notes:read", "kb:logs:read"],
+    ["kb:notes:read", "kb:logs:read"]);
+  const narrowRefresh = await exchangeRefresh(wideGrant.refresh_token, resource, "kb:notes:read");
+  assert.equal(narrowRefresh.status, 200, "OAuth did not issue a reduced-scope refresh token response");
+  const narrowToken = (await narrowRefresh.json()).access_token;
+  const narrowClaims = JSON.parse(Buffer.from(narrowToken.split(".")[1], "base64url").toString("utf8"));
+  assert.deepEqual(narrowClaims.scope, ["kb:notes:read"]);
+  const narrowTools = await mcp(narrowToken);
+  assert.equal(narrowTools.status, 200);
+  assert.deepEqual((await narrowTools.json()).result.tools.map(({ name }) => name).sort(),
+    ["note_get", "notes_list", "search"], "Reduced-scope token retained access to the original wider grant");
+  const deniedNarrowCall = await mcp(narrowToken, "tools/call",
+    { name: "logs_list", arguments: {} });
+  assert.equal(deniedNarrowCall.status, 200);
+  assert.ok((await deniedNarrowCall.json()).error,
+    "Reduced-scope token called a tool from the original wider grant");
 
-  console.log("OpenAI OAuth E2E passed: discovery, challenge, redirect allow-list, valid and invalid PKCE, session login, consent guard/scope binding, issuer/audience, MCP authentication and scope enforcement, owner isolation, refresh fallback/rotation/replay, authorization-code replay revocation, and explicit grant revocation.");
+  console.log("OpenAI OAuth E2E passed: discovery, challenge, redirect allow-list, valid and invalid PKCE, session login, consent guard/scope binding, issuer/audience, MCP authentication and scope enforcement, owner isolation, reduced-scope refresh, refresh rotation/replay, authorization-code replay revocation, and explicit grant revocation.");
 }
 
 await main();
