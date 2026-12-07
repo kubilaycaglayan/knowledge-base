@@ -50,7 +50,7 @@ describe("SessionsView", () => {
               startedAt: "2026-08-27T11:00:00Z",
               endedAt: "2026-08-28T12:00:00Z",
               durationSeconds: 3600,
-              description: "Most recent",
+              description: "Most recent https://example.com/notes.",
               source: "WEB",
               pathId: "path-1",
               labelIds: ["label-1"],
@@ -206,7 +206,10 @@ describe("SessionsView", () => {
     );
     expect(latestSession.get(".session-card-labels").text()).toBe("Vue");
     expect(latestSession.get(".session-description").text()).toBe(
-      "Most recent",
+      "Most recent https://example.com/notes.",
+    );
+    expect(latestSession.get(".session-description a").attributes("href")).toBe(
+      "https://example.com/notes",
     );
     expect(latestSession.get(".session-summary").text()).toContain(
       formatDateTime("2026-08-27T11:00:00Z"),
