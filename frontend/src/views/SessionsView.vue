@@ -9,6 +9,7 @@ import PromptDialog from "../components/PromptDialog.vue";
 import FloatingTimeTracker from "../components/FloatingTimeTracker.vue";
 import SessionEditForm, { type SessionDraft } from "../components/SessionEditForm.vue";
 import SessionDialog from "../components/SessionDialog.vue";
+import SessionDescription from "../components/SessionDescription.vue";
 import { useLabelsStore } from "../stores/labels";
 import { usePathsStore } from "../stores/paths";
 import {
@@ -324,7 +325,7 @@ onMounted(load);
                   </div>
                 </h3>
                 <p v-if="session.description" class="session-description">
-                  {{ session.description }}
+                  <SessionDescription :description="session.description" />
                 </p>
               </div>
             </div>

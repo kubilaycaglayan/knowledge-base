@@ -9,6 +9,7 @@ import type { Label } from "../stores/labels";
 import type { Session } from "../stores/sessions";
 import { useTimerStore, type Timer } from "../stores/timer";
 import SessionEditForm, { type SessionDraft } from "./SessionEditForm.vue";
+import SessionDescription from "./SessionDescription.vue";
 
 type PathOption = { id: string; name: string; color?: string | null };
 
@@ -209,7 +210,9 @@ function onEscape() {
               >{{ label.name }}</span
             >
           </div>
-          <p v-if="session.description" class="session-dialog-description">{{ session.description }}</p>
+          <p v-if="session.description" class="session-dialog-description">
+            <SessionDescription :description="session.description" />
+          </p>
           <dl class="session-dialog-facts">
             <div>
               <dt>Duration</dt>
