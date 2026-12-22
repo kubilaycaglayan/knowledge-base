@@ -265,6 +265,7 @@ it("keeps a mobile note text selection stable across a visual viewport resize", 
   await page.getByRole("button", { name: "Create new note" }).click();
   await page.waitForURL(/\/notes\/[^/]+$/);
   await page.waitForFunction(() => !document.querySelector('[aria-label="Note title"]')?.disabled);
+  await page.getByRole("textbox", { name: "Note title" }).fill(`${marker} selection stability`);
   const editor = page.getByRole("textbox", { name: "Note content" });
   await editor.fill("Selection stability probe. This body is long enough to exercise the mobile editor viewport.");
   await page.getByRole("status").filter({ hasText: "Saved" }).waitFor();
