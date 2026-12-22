@@ -595,8 +595,6 @@ onBeforeUnmount(() => {
         v-for="path in paths"
         :key="path.id"
         class="path card"
-        draggable="true"
-        @dragstart="draggingId = path.id"
         @dragover.prevent
         @drop="draggingId && movePath(paths.find((value) => value.id === draggingId)!, path)"
       >
@@ -689,7 +687,12 @@ onBeforeUnmount(() => {
               class="dot"
               :style="{ backgroundColor: path.color || colors[0] }"
             ></span>
-            <h2 class="path-title">{{ path.name }}</h2>
+            <h2
+              class="path-title"
+              draggable="true"
+              @dragstart.stop="draggingId = path.id"
+              @dragend="draggingId = ''"
+            >{{ path.name }}</h2>
             <span v-if="path.activityLabel" class="activity-pill">{{
               path.activityLabel
             }}</span>

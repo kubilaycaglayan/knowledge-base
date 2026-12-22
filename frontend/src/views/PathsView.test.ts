@@ -737,7 +737,7 @@ describe("PathsView", () => {
     const wrapper = mount(PathsView);
     await flushPromises();
     const [firstPath, secondPath] = wrapper.findAll("article.path");
-    await firstPath!.trigger("dragstart");
+    await firstPath!.get(".path-title").trigger("dragstart");
     await secondPath!.trigger("drop");
     await flushPromises();
 

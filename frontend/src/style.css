@@ -252,6 +252,12 @@ input:is([type="date"], [type="datetime-local"], [type="time"], [type="month"]):
   font-size: 16px;
   margin-left: 10px;
 }
+.path-title {
+  cursor: grab;
+}
+.path-title:active {
+  cursor: grabbing;
+}
 .path p {
   margin: 7px 0 10px;
   color: var(--workspace-muted);
