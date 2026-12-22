@@ -782,7 +782,7 @@ describe("PathsView", () => {
     expect(wrapper.get(".path-title").classes()).toContain("path-title");
   });
 
-  it("hides the pin control while editing a path", async () => {
+  it("keeps the card available behind the edit dialog", async () => {
     const wrapper = mount(PathsView);
     await flushPromises();
     expect(wrapper.find(".path-pin-button").exists()).toBe(true);
@@ -792,10 +792,11 @@ describe("PathsView", () => {
       .find((button) => button.text() === "Edit")!
       .trigger("click");
 
-    expect(wrapper.find(".path-pin-button").exists()).toBe(false);
+    expect(wrapper.find(".path-pin-button").exists()).toBe(true);
+    expect(wrapper.find(".path-edit-dialog").exists()).toBe(true);
   });
 
-  it("edits path name description and color inline", async () => {
+  it("edits path name description and color in a dialog", async () => {
     const wrapper = mount(PathsView);
     await flushPromises();
 
@@ -809,9 +810,6 @@ describe("PathsView", () => {
     await wrapper
       .get('textarea[aria-label="Edit path description"]')
       .setValue("CS fundamentals");
-    await wrapper
-      .get('button[aria-label="Choose edit path color"]')
-      .trigger("click");
     await wrapper
       .get('button[aria-label="Set edit path color: Cyan (#06B6D4)"]')
       .trigger("click");
@@ -1332,7 +1330,7 @@ describe("PathsView", () => {
       expect(toggle().exists()).toBe(true);
       expect(toggle().attributes("role")).toBe("switch");
       expect(toggle().element.checked).toBe(true);
-      expect(wrapper.find('form.path-edit label[for="' + toggle().attributes("id") + '"]').text()).toContain("Show on board");
+      expect(wrapper.get("form.path-edit label.path-board-switch").text()).toContain("Show on board");
       wrapper.unmount();
     });
 
@@ -1347,7 +1345,8 @@ describe("PathsView", () => {
       await toggle().setValue(true);
       await flushPromises();
       expect(calls()).toEqual([["/boards/board-1/visibility", expect.objectContaining({ method: "POST", body: JSON.stringify({ hidden: false }) })]]);
-      expect(wrapper.find(".prompt-dialog").exists()).toBe(false);
+      expect(wrapper.find(".path-edit-dialog").exists()).toBe(true);
+      expect(wrapper.findAll(".prompt-dialog")).toHaveLength(1);
       expect(wrapper.find('[aria-live="polite"]').text()).toContain("Algorithms board is shown");
       wrapper.unmount();
     });

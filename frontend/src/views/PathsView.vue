@@ -69,7 +69,7 @@ const editingId = ref(""),
   editColor = ref(colors[0]);
 const editTextColor = ref<string | null>(null);
 const selectedColorOpen = ref(false);
-const editColorOpen = ref(false);
+const savingEdit = ref(false);
 const promptDialog = ref<InstanceType<typeof PromptDialog> | null>(null);
 const pendingDelete = ref<Path | null>(null);
 const mergeSource = ref<Path | null>(null);
@@ -80,6 +80,9 @@ const savingSession = ref(false);
 const sessionSources = ["WEB", "IOS", "CHROME_EXTENSION", "MANUAL", "IMPORT"];
 const merging = ref(false);
 const draggingId = ref("");
+const editingPath = computed(() =>
+  paths.value.find((path) => path.id === editingId.value) as Path | undefined,
+);
 let pendingDeleteTimer: ReturnType<typeof setTimeout> | undefined;
 const activityDuration = (title: string) => {
   const match = title.match(/^Tracked (\d+) seconds$/);
@@ -384,7 +387,6 @@ function startEdit(path: Path) {
   editDescription.value = path.description || "";
   editColor.value = path.color || colors[0];
   editTextColor.value = path.textColor || null;
-  editColorOpen.value = false;
 }
 function cancelEdit() {
   editingId.value = "";
@@ -392,7 +394,6 @@ function cancelEdit() {
   editDescription.value = "";
   editColor.value = colors[0];
   editTextColor.value = null;
-  editColorOpen.value = false;
 }
 function openMerge(path: Path) {
   mergeSource.value = path;
@@ -434,10 +435,10 @@ function chooseSelectedColor(color: string) {
 }
 function chooseEditColor(color: string) {
   editColor.value = color;
-  editColorOpen.value = false;
 }
 async function saveEdit(path: Path) {
-  if (!editName.value.trim()) return;
+  if (savingEdit.value || !editName.value.trim()) return;
+  savingEdit.value = true;
   try {
     const saved = await api<Path>(`/paths/${path.id}`, {
       method: "PUT",
@@ -455,6 +456,8 @@ async function saveEdit(path: Path) {
     if (summaries.value[path.id]) await loadSummary(path);
   } catch {
     error.value = "Could not update path.";
+  } finally {
+    savingEdit.value = false;
   }
 }
 const boardAnnouncement = ref("");
@@ -569,7 +572,7 @@ onBeforeUnmount(() => {
     <p class="lede">Long-lived areas that give your work a place to belong.</p>
     <p class="path-board-announcement" role="status" aria-live="polite">{{ boardAnnouncement }}</p>
     <p
-      v-if="error && !addDialogOpen"
+      v-if="error && !addDialogOpen && !editingId"
       class="notice"
       role="alert"
       aria-live="polite"
@@ -599,7 +602,6 @@ onBeforeUnmount(() => {
         @drop="draggingId && movePath(paths.find((value) => value.id === draggingId)!, path)"
       >
         <button
-          v-if="editingId !== path.id"
           type="button"
           class="path-pin-button"
           :aria-pressed="path.pinned"
@@ -613,75 +615,7 @@ onBeforeUnmount(() => {
             />
           </svg>
         </button>
-        <form
-          v-if="editingId === path.id"
-          class="path-edit"
-          @keydown.ctrl.enter.prevent="saveEdit(path)"
-          @keydown.meta.enter.prevent="saveEdit(path)"
-          @submit.prevent="saveEdit(path)"
-        >
-          <input v-model="editName" aria-label="Edit path name" /><textarea
-            v-model="editDescription"
-            rows="3"
-            aria-label="Edit path description"
-          ></textarea>
-          <span class="color-popover-anchor path-color-control"
-            ><button
-              class="color-swatch-button"
-              type="button"
-              :style="{ backgroundColor: editColor }"
-              aria-label="Choose edit path color"
-              :aria-expanded="editColorOpen"
-              aria-controls="edit-path-color-palette"
-              @click="
-                editColorOpen = !editColorOpen;
-                selectedColorOpen = false;
-              "
-            ></button
-            ><ColorPalette
-              v-if="editColorOpen"
-              id="edit-path-color-palette"
-              class="path-color-palette"
-              :model-value="editColor"
-              legend="Edit path color"
-              option-label="Set edit path color"
-              @update:model-value="chooseEditColor"
-          /></span>
-          <PathTextColorControl
-            :id="`edit-path-text-color-${path.id}`"
-            v-model="editTextColor"
-            :background-color="editColor"
-          />
-          <label v-if="path.boardId" class="path-board-switch" :for="`path-board-${path.id}`"
-            ><input
-              :id="`path-board-${path.id}`"
-              type="checkbox"
-              role="switch"
-              name="boardVisible"
-              :checked="!path.boardHidden"
-              @change="changeBoardVisibility(path, $event)"
-            />Show on board</label
-          >
-          <div class="row-actions">
-            <button class="primary">Save path</button
-            ><button
-              type="button"
-              class="text-button"
-              :disabled="merging"
-              @click="openMerge(path)"
-            >
-              <span
-                v-if="merging"
-                class="loading-spinner"
-                aria-hidden="true"
-              ></span
-              >Merge</button
-            ><button type="button" class="text-button" @click="cancelEdit">
-              Cancel
-            </button>
-          </div>
-        </form>
-        <div v-else class="path-content">
+        <div class="path-content">
           <div class="path-body">
             <span
               class="dot"
@@ -721,7 +655,12 @@ onBeforeUnmount(() => {
               @click="openHistory(path)"
             >
               History</button
-            ><button class="text-button" @click="startEdit(path)">Edit</button
+            ><button
+              type="button"
+              class="text-button"
+              aria-haspopup="dialog"
+              @click="startEdit(path)"
+            >Edit</button
             ><button
               v-if="path.status === 'ACTIVE'"
               class="text-button danger"
@@ -735,6 +674,97 @@ onBeforeUnmount(() => {
       <p v-if="!loading && !paths.length && !error" class="empty">
         Your first path is waiting to be named.
       </p>
+    </div>
+    <div
+      v-if="editingPath"
+      class="prompt-dialog-backdrop"
+      v-backdrop-close="cancelEdit"
+    >
+      <section
+        v-dialog-focus
+        class="prompt-dialog card path-edit-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="path-edit-heading"
+        tabindex="-1"
+        @keydown.esc.prevent="cancelEdit"
+      >
+        <div class="path-dialog-heading">
+          <div>
+            <p class="eyebrow">EDIT PATH</p>
+            <h2 id="path-edit-heading">Edit {{ editingPath.name }}</h2>
+          </div>
+        </div>
+        <form
+          class="path-edit"
+          @keydown.ctrl.enter.prevent="saveEdit(editingPath)"
+          @keydown.meta.enter.prevent="saveEdit(editingPath)"
+          @submit.prevent="saveEdit(editingPath)"
+        >
+          <label
+            >Path name<input
+              v-model="editName"
+              name="path-name"
+              aria-label="Edit path name"
+              autocomplete="off"
+              required
+          /></label>
+          <label
+            >Description <span class="muted">Optional</span
+            ><textarea
+              v-model="editDescription"
+              name="path-description"
+              rows="3"
+              aria-label="Edit path description"
+              placeholder="What belongs here…"
+              autocomplete="off"
+            ></textarea>
+          </label>
+          <ColorPalette
+            :model-value="editColor"
+            legend="Edit path color"
+            option-label="Set edit path color"
+            @update:model-value="chooseEditColor"
+          />
+          <PathTextColorControl
+            :id="`edit-path-text-color-${editingPath.id}`"
+            v-model="editTextColor"
+            :background-color="editColor"
+          />
+          <label
+            v-if="editingPath.boardId"
+            class="settings-switch path-board-switch"
+            ><input
+              :id="`path-board-${editingPath.id}`"
+              type="checkbox"
+              role="switch"
+              name="boardVisible"
+              :checked="!editingPath.boardHidden"
+              @change="changeBoardVisibility(editingPath, $event)"
+            /><span>Show on board</span></label
+          >
+          <p v-if="error" class="notice" role="alert" aria-live="polite">
+            {{ error }}
+          </p>
+          <div class="row-actions path-edit-actions">
+            <button class="primary" type="submit" :disabled="savingEdit">
+              <span v-if="savingEdit" class="loading-spinner" aria-hidden="true"></span>
+              Save path
+            </button>
+            <button
+              type="button"
+              class="text-button"
+              :disabled="merging || savingEdit"
+              @click="openMerge(editingPath)"
+            >
+              Merge
+            </button>
+            <button type="button" class="text-button" :disabled="savingEdit" @click="cancelEdit">
+              Cancel
+            </button>
+          </div>
+        </form>
+      </section>
     </div>
     <div
       v-if="addDialogOpen"
@@ -1090,6 +1120,53 @@ onBeforeUnmount(() => {
   margin: 3px 0 0;
   font-size: 20px;
 }
+.path-edit-dialog {
+  width: min(600px, calc(100vw - 32px));
+}
+.path-edit-dialog .path-edit {
+  margin-top: 18px;
+}
+.path-edit-dialog .path-edit label:not(.path-board-switch) {
+  display: grid;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 650;
+}
+.path-edit-dialog .path-edit input,
+.path-edit-dialog .path-edit textarea {
+  width: 100%;
+}
+.path-edit-dialog .path-edit .path-board-switch {
+  display: flex !important;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  width: fit-content;
+  max-width: 100%;
+  align-self: start;
+  white-space: nowrap;
+  writing-mode: horizontal-tb;
+}
+.path-edit-dialog .path-edit .path-board-switch input {
+  width: 18px !important;
+  min-width: 18px !important;
+  min-height: 0;
+  height: 18px;
+  flex: 0 0 auto;
+}
+.path-edit-dialog .path-edit .path-board-switch span {
+  display: inline;
+  white-space: nowrap;
+  writing-mode: horizontal-tb;
+}
+.path-edit-dialog .color-palette {
+  width: max-content;
+}
+.path-edit-actions {
+  justify-content: flex-end;
+  padding-top: 4px;
+  border-top: 1px solid var(--workspace-border);
+}
 .path-create-form {
   display: grid;
   gap: 14px;
@@ -1134,6 +1211,16 @@ onBeforeUnmount(() => {
 @media (max-width: 560px) {
   .paths-heading {
     align-items: flex-start;
+  }
+  .path-edit-dialog {
+    width: min(100%, calc(100vw - 20px));
+    max-height: calc(100dvh - 20px);
+  }
+  .path-edit-actions {
+    justify-content: stretch;
+  }
+  .path-edit-actions > button {
+    flex: 1 1 auto;
   }
 }
 </style>

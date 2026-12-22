@@ -136,24 +136,57 @@ function authenticated() {
     <a class="dashboard-skip" href="#main-content">Skip to content</a>
     <header>
       <RouterLink class="brand" to="/" aria-label="Knowledge Base" translate="no"
-        >knowledge<span>.</span>base</RouterLink
+        >knowledge<span> </span>base</RouterLink
       >
       <nav v-if="auth.isAuthenticated" aria-label="Main navigation">
-        <RouterLink to="/board">Board</RouterLink
-        ><RouterLink to="/logs">Logs</RouterLink
+        <RouterLink to="/board"
+          ><svg class="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
+            <rect x="2" y="2" width="3.5" height="12" rx=".75" />
+            <rect x="6.25" y="2" width="3.5" height="8" rx=".75" />
+            <rect x="10.5" y="2" width="3.5" height="10" rx=".75" />
+          </svg>
+          Board</RouterLink
+        ><RouterLink to="/logs"
+          ><svg class="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M3 3.5h10M3 8h10M3 12.5h10" />
+            <circle cx="1.5" cy="3.5" r=".65" fill="currentColor" stroke="none" />
+            <circle cx="1.5" cy="8" r=".65" fill="currentColor" stroke="none" />
+            <circle cx="1.5" cy="12.5" r=".65" fill="currentColor" stroke="none" />
+          </svg>
+          Logs</RouterLink
         ><RouterLink
           to="/notes"
           :class="{ 'section-active': route?.path.startsWith('/notes/') }"
-          >Notes</RouterLink
-        ><RouterLink to="/calendar">Calendar</RouterLink
-        ><RouterLink to="/reports"
-          >Reports
-          <svg class="reports-nav-icon" viewBox="0 0 16 16" width="15" height="15" fill="none" aria-hidden="true">
-            <path d="M2 13.5h12M3.5 11V8.5M7 11V5M10.5 11V2.5M14 11V6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+          ><svg class="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M3 2.5h6l4 4v7H3zM9 2.5v4h4M5 9h6M5 11.5h4" />
           </svg>
-        </RouterLink
-        ><RouterLink to="/paths">Paths</RouterLink>
-        <RouterLink to="/labels">Labels</RouterLink>
+          Notes</RouterLink
+        ><RouterLink to="/calendar"
+          ><svg class="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
+            <rect x="2.25" y="3.5" width="11.5" height="10" rx="1.25" />
+            <path d="M5 2v3M11 2v3M2.5 6.5h11" />
+            <path d="M5 9h.01M8 9h.01M11 9h.01M5 11.5h.01M8 11.5h.01" stroke-width="2" />
+          </svg>
+          Calendar</RouterLink
+        ><RouterLink to="/reports"
+          ><svg class="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M2 13.5h12M3.5 11V8.5M7 11V5M10.5 11V2.5M14 11V6" />
+          </svg>
+          Reports</RouterLink
+        ><RouterLink to="/paths"
+          ><svg class="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M4 4.25 8 8l4-4M8 8v4" />
+            <circle cx="4" cy="4.25" r="1.5" />
+            <circle cx="12" cy="4" r="1.5" />
+            <circle cx="8" cy="12" r="1.5" />
+          </svg>
+          Paths</RouterLink
+        ><RouterLink to="/labels"
+          ><svg class="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M2.5 3.25v4.5l5.75 5.75a1.5 1.5 0 0 0 2.12 0l2.63-2.63a1.5 1.5 0 0 0 0-2.12L7.25 3H2.5z" />
+            <circle cx="5" cy="5.75" r=".85" />
+          </svg>
+          Labels</RouterLink>
       </nav>
       <div class="shell-actions">
         <GlobalSearch v-if="auth.isAuthenticated && router" />
