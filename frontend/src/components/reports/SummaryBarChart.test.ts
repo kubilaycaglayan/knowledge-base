@@ -182,6 +182,33 @@ describe("SummaryBarChart", () => {
     expect(wrapper.findAll(".chart-aggregate-total")).toHaveLength(0);
   });
 
+  it("keeps x-axis labels tied to their category after slider zoom", () => {
+    const wrapper = mount(SummaryBarChart, {
+      props: {
+        aggregation: "MONTH",
+        days: [
+          { date: "2026-08-01", totalSeconds: 3600, paths: [] },
+          { date: "2026-09-01", totalSeconds: 7380, paths: [] },
+        ],
+        categories: [],
+        rangeWindow: { start: 50, end: 100 },
+      },
+    });
+    const axisLabel = (
+      wrapper.getComponent({ name: "VChart" }).props("option") as {
+        xAxis: {
+          axisLabel: {
+            formatter: (value: string, index: number) => string;
+          };
+        };
+      }
+    ).xAxis.axisLabel;
+
+    expect(axisLabel.formatter("Sep 2026", 0)).toBe(
+      "{bucket|Sep 2026}\n{total|2h 3m}",
+    );
+  });
+
   it("renders a linear trendline from the supplied aggregate buckets", () => {
     const wrapper = mount(SummaryBarChart, {
       props: {
