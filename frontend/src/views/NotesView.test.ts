@@ -549,6 +549,57 @@ describe("NotesView", () => {
     expect(wrapper.find('button[aria-label="Undo"]').exists()).toBe(true);
   });
 
+  it("does not scroll a selected note body when the visual viewport resizes", async () => {
+    const originalVisualViewport = Object.getOwnPropertyDescriptor(window, "visualViewport");
+    const visualViewport = new EventTarget() as EventTarget & { height: number; offsetTop: number };
+    visualViewport.height = 800;
+    visualViewport.offsetTop = 0;
+    const originalScrollBy = (window as unknown as { scrollBy?: unknown }).scrollBy;
+    const originalScrollIntoView = HTMLElement.prototype.scrollIntoView;
+    const originalGetSelection = window.getSelection;
+    const originalActiveElement = Object.getOwnPropertyDescriptor(document, "activeElement");
+    const scrollBy = vi.fn();
+    const scrollIntoView = vi.fn();
+    Object.defineProperty(window, "visualViewport", { configurable: true, value: visualViewport });
+    (window as unknown as { scrollBy: typeof scrollBy }).scrollBy = scrollBy;
+    HTMLElement.prototype.scrollIntoView = scrollIntoView;
+    try {
+      vi.mocked(api).mockImplementation(async (path: string) => (path === "/notes/note-1" ? note : undefined));
+      const r = router();
+      await r.push("/notes/note-1");
+      await r.isReady();
+      const wrapper = mountNotes(r);
+      await flushPromises();
+
+      const editor = wrapper.get(".ProseMirror").element as HTMLElement;
+      editor.focus();
+      await flushPromises();
+      Object.defineProperty(document, "activeElement", { configurable: true, value: editor });
+      vi.spyOn(window, "getSelection").mockReturnValue({
+        rangeCount: 1,
+        isCollapsed: false,
+        getRangeAt: () => ({ getBoundingClientRect: () => ({ top: 10, bottom: 20 }) }),
+      } as unknown as Selection);
+
+      visualViewport.dispatchEvent(new Event("resize"));
+      await flushPromises();
+
+      expect(scrollBy).not.toHaveBeenCalled();
+      expect(scrollIntoView).not.toHaveBeenCalled();
+      wrapper.unmount();
+    } finally {
+      HTMLElement.prototype.scrollIntoView = originalScrollIntoView;
+      if (originalScrollBy === undefined) delete (window as unknown as { scrollBy?: unknown }).scrollBy;
+      else (window as unknown as { scrollBy: unknown }).scrollBy = originalScrollBy;
+      vi.restoreAllMocks();
+      window.getSelection = originalGetSelection;
+      if (originalActiveElement) Object.defineProperty(document, "activeElement", originalActiveElement);
+      else Reflect.deleteProperty(document, "activeElement");
+      if (originalVisualViewport) Object.defineProperty(window, "visualViewport", originalVisualViewport);
+      else Reflect.deleteProperty(window, "visualViewport");
+    }
+  });
+
   it("keeps the clicked note open when an earlier note loads late", async () => {
     const second = {
       ...note,

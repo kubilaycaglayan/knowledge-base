@@ -257,6 +257,48 @@ it("creates, edits, deep-links, archives, restores, and reloads a note with pers
   assert.ok(!archiveAfterRestoreItems.some((item) => item.id === noteId), "fresh archive collection no longer lists the restored note");
 });
 
+it("keeps a mobile note text selection stable across a visual viewport resize", async () => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${baseUrl}/notes`, { waitUntil: "domcontentloaded", timeout: 30000 });
+  await page.getByRole("button", { name: "Create new note" }).click();
+  await page.waitForURL(/\/notes\/[^/]+$/);
+  await page.waitForFunction(() => !document.querySelector('[aria-label="Note title"]')?.disabled);
+  const editor = page.getByRole("textbox", { name: "Note content" });
+  await editor.fill("Selection stability probe. This body is long enough to exercise the mobile editor viewport.");
+  await page.getByRole("status").filter({ hasText: "Saved" }).waitFor();
+  await editor.click();
+
+  const instrumentation = await page.evaluate(() => {
+    const editorElement = document.querySelector('[aria-label="Note content"]');
+    const text = editorElement?.querySelector("p")?.firstChild;
+    if (!editorElement || !text) throw new Error("note editor text was not rendered");
+    const range = document.createRange();
+    range.setStart(text, 0);
+    range.setEnd(text, Math.min(12, text.textContent?.length ?? 0));
+    const selection = window.getSelection();
+    selection?.removeAllRanges();
+    selection?.addRange(range);
+
+    const state = { scrollBy: 0, scrollIntoView: 0 };
+    const originalScrollBy = window.scrollBy;
+    const originalScrollIntoView = HTMLElement.prototype.scrollIntoView;
+    window.scrollBy = (() => { state.scrollBy += 1; }) as typeof window.scrollBy;
+    HTMLElement.prototype.scrollIntoView = (() => { state.scrollIntoView += 1; }) as typeof HTMLElement.prototype.scrollIntoView;
+    (window).__noteSelectionScrollState = { state, originalScrollBy, originalScrollIntoView };
+    return { selected: !selection?.isCollapsed };
+  });
+  assert.equal(instrumentation.selected, true);
+  await page.evaluate(() => window.visualViewport?.dispatchEvent(new Event("resize")));
+  await page.waitForTimeout(50);
+  const scrolls = await page.evaluate(() => {
+    const value = (window).__noteSelectionScrollState;
+    window.scrollBy = value.originalScrollBy;
+    HTMLElement.prototype.scrollIntoView = value.originalScrollIntoView;
+    return value.state;
+  });
+  assert.deepEqual(scrolls, { scrollBy: 0, scrollIntoView: 0 }, "selection resize must not trigger programmatic scrolling");
+});
+
 it("keeps an empty or whitespace-only note recoverable without creating duplicates", async () => {
   await page.goto(`${baseUrl}/notes`, { waitUntil: "domcontentloaded", timeout: 30000 });
   await page.getByRole("button", { name: "Create new note" }).click();
