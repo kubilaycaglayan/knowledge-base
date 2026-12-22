@@ -441,6 +441,11 @@ function keepEditorVisible() {
     const active = document.activeElement;
     if (!active?.closest(".rich-editor")) return;
     const selection = window.getSelection();
+    // Selection handles are moved by the browser while the user drags them.
+    // Scrolling from this callback during that gesture makes the selection jump.
+    // Caret visibility is still handled below because a collapsed selection is
+    // the keyboard-editing case this helper is intended to support.
+    if (selection && !selection.isCollapsed) return;
     if (selection?.rangeCount) {
       const caret = selection.getRangeAt(0).getBoundingClientRect();
       const viewport = window.visualViewport;

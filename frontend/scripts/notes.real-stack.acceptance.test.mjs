@@ -282,8 +282,8 @@ it("keeps a mobile note text selection stable across a visual viewport resize", 
     const state = { scrollBy: 0, scrollIntoView: 0 };
     const originalScrollBy = window.scrollBy;
     const originalScrollIntoView = HTMLElement.prototype.scrollIntoView;
-    window.scrollBy = (() => { state.scrollBy += 1; }) as typeof window.scrollBy;
-    HTMLElement.prototype.scrollIntoView = (() => { state.scrollIntoView += 1; }) as typeof HTMLElement.prototype.scrollIntoView;
+    window.scrollBy = () => { state.scrollBy += 1; };
+    HTMLElement.prototype.scrollIntoView = () => { state.scrollIntoView += 1; };
     (window).__noteSelectionScrollState = { state, originalScrollBy, originalScrollIntoView };
     return { selected: !selection?.isCollapsed };
   });

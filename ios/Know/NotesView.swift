@@ -274,7 +274,10 @@ struct NotesView: View {
             .foregroundStyle(WorkspaceTheme.muted(scheme))
         }
       }.frame(maxWidth: 900, alignment: .leading).padding(16)
-    }.scrollDismissesKeyboard(.interactively).task { focused = .title }
+    // The TextEditor owns text-selection gestures. Interactive dismissal on
+    // the parent ScrollView can steal the same vertical drag used by iOS
+    // selection handles and make the selected range jump.
+    }.scrollDismissesKeyboard(.never).task { focused = .title }
   }
 
   // When each line of the body was last edited, like the web editor's gutter. A
