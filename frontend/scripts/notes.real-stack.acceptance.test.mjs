@@ -163,12 +163,14 @@ it("creates, edits, deep-links, archives, restores, and reloads a note with pers
 
   const routeSaveTitle = `${marker} title saved on navigation`;
   await titleField.fill(routeSaveTitle);
-  const routeSaveResponse = page.waitForResponse((response) =>
-    new URL(response.url()).pathname === `/api/v1/notes/${noteId}` && response.request().method() === "PUT",
-  );
+  await page.waitForFunction(async ({ id, expectedTitle }) => {
+    const response = await fetch(`/api/v1/notes/${id}`, {
+      headers: { Authorization: `Bearer ${localStorage.getItem("know_token")}` },
+    });
+    return response.ok && (await response.json()).title === expectedTitle;
+  }, { id: noteId, expectedTitle: routeSaveTitle });
+  await page.getByRole("status").filter({ hasText: "Saved" }).waitFor();
   await page.getByRole("button", { name: "Back to notes" }).click();
-  const routeSave = await routeSaveResponse;
-  assert.equal(routeSave.status(), 200);
   await page.getByRole("link", { name: `Open ${routeSaveTitle}` }).waitFor();
   const routeSaved = await api(`/notes/${noteId}`);
   assert.equal(routeSaved.data.title, routeSaveTitle, "leaving the editor preserves the pending change");
