@@ -948,9 +948,7 @@ describe("PathsView", () => {
 
     expect(wrapper.find(".merge-path-dialog").exists()).toBe(false);
     expect(wrapper.findAll(".path-list .path")).toHaveLength(2);
-    expect(
-      wrapper.get<HTMLInputElement>('[aria-label="Edit path name"]').element.value,
-    ).toBe("Algorithms");
+    expect(wrapper.find(".path-edit-dialog").exists()).toBe(false);
     expect(wrapper.findAll(".path-title").map((title) => title.text())).toContain("Writing");
     expect(
       vi
@@ -958,6 +956,10 @@ describe("PathsView", () => {
         .mock.calls.some(([path]) => String(path).includes("/merge")),
     ).toBe(false);
 
+    await wrapper
+      .findAll("button.text-button")
+      .find((button) => button.text() === "Edit")!
+      .trigger("click");
     await wrapper
       .findAll("form.path-edit button")
       .find((button) => button.text().trim() === "Merge")!
@@ -1021,9 +1023,7 @@ describe("PathsView", () => {
     await chooseMerge();
     expect(wrapper.get('[role="alert"]').text()).toBe("Could not merge paths. Try again.");
     expect(wrapper.findAll(".path-list .path")).toHaveLength(2);
-    expect(
-      wrapper.get<HTMLInputElement>('[aria-label="Edit path name"]').element.value,
-    ).toBe("Algorithms");
+    expect(wrapper.find(".path-edit-dialog").exists()).toBe(false);
     expect(wrapper.findAll(".path-title").map((title) => title.text())).toContain("Writing");
 
     await chooseMerge();

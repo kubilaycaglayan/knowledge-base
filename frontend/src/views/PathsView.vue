@@ -397,6 +397,7 @@ function cancelEdit() {
 }
 function openMerge(path: Path) {
   mergeSource.value = path;
+  cancelEdit();
 }
 function cancelMerge() {
   mergeSource.value = null;

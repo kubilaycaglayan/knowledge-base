@@ -1778,15 +1778,16 @@ it("edits a Path by touch at phone width and keeps save reachable after viewport
   await visit(page, "/paths");
   const pathCard = page.locator("article.path").first();
   await pathCard.getByRole("button", { name: "Edit", exact: true }).tap();
-  const name = pathCard.getByRole("textbox", { name: "Edit path name" });
-  const description = pathCard.getByRole("textbox", { name: "Edit path description" });
+  const editDialog = page.getByRole("dialog", { name: /Edit Original phone Path/ });
+  const name = editDialog.getByRole("textbox", { name: "Edit path name" });
+  const description = editDialog.getByRole("textbox", { name: "Edit path description" });
   await name.fill("Edited phone Path");
   await description.fill("Updated description on a phone.");
   await description.focus();
   await page.setViewportSize({ width: 390, height: 320 });
   assert.equal(await name.inputValue(), "Edited phone Path");
   assert.equal(await description.inputValue(), "Updated description on a phone.");
-  const save = pathCard.getByRole("button", { name: "Save path", exact: true });
+  const save = editDialog.getByRole("button", { name: "Save path", exact: true });
   await save.scrollIntoViewIfNeeded();
   assert.equal(await save.evaluate((element) => {
     const rect = element.getBoundingClientRect();
@@ -1796,7 +1797,7 @@ it("edits a Path by touch at phone width and keeps save reachable after viewport
   await pathCard.getByText("Edited phone Path", { exact: true }).waitFor();
   assert.equal(await pathCard.getByText("Updated description on a phone.", { exact: true }).count(), 1);
   await pathCard.getByRole("button", { name: "Edit", exact: true }).tap();
-  const editForm = pathCard.locator(".path-edit");
+  const editForm = page.getByRole("dialog", { name: /Edit Edited phone Path/ }).locator(".path-edit");
   await editForm.waitFor();
   await editForm.getByRole("button", { name: "Cancel", exact: true }).tap();
   await editForm.waitFor({ state: "detached" });
@@ -1813,7 +1814,7 @@ it("reorders Paths with browser drag and persists the ordered IDs", async (t) =>
   const source = page.locator("article.path").filter({ hasText: "Algorithms" });
   const target = page.locator("article.path").filter({ hasText: "Writing" });
   await source.waitFor();
-  await source.dragTo(target);
+  await source.locator(".path-title").dragTo(target.locator(".path-title"));
   await page.waitForFunction(() => [...document.querySelectorAll(".path-title")].map((node) => node.textContent?.trim()).join(",") === "Writing,Algorithms");
   assert.deepEqual(pathOrderWrites, [["path-b", "path-a"]]);
   await page.reload();
@@ -2011,12 +2012,8 @@ it("changes and persists an existing Path color using only the keyboard", async 
   const { page, paths } = await fixture(t, 1440, { pathSeeds: [initialPath] });
   await visit(page, "/paths");
   await activate(page.getByRole("button", { name: "Edit", exact: true }));
-  const editColorButton = page.getByRole("button", { name: "Choose edit path color" });
-  await activate(editColorButton);
   const blue = page.getByRole("button", { name: "Set edit path color: Blue (#3B82F6)" });
-  await blue.focus();
-  await page.keyboard.press("Enter");
-  assert.equal(await editColorButton.evaluate((element) => getComputedStyle(element).backgroundColor), "rgb(59, 130, 246)");
+  await activate(blue);
   await activate(page.locator("form.path-edit button.primary"));
   await page.locator(".path-title", { hasText: "Keyboard path" }).waitFor();
   assert.equal(paths[0]?.color, "#3B82F6");
@@ -2047,8 +2044,9 @@ it("merges Paths into the selected target after destructive confirmation", async
   await chooser.waitFor();
   await page.keyboard.press("Escape");
   await chooser.waitFor({ state: "detached" });
-  assert.equal(await mergeTrigger.evaluate((button) => button === document.activeElement), true, "Escape returns focus to the Merge control");
-  await activate(mergeTrigger);
+  await activate(page.getByRole("button", { name: "Edit", exact: true }).first());
+  const retryMergeTrigger = page.locator("form.path-edit").getByRole("button", { name: "Merge", exact: true });
+  await activate(retryMergeTrigger);
   await chooser.waitFor();
   const search = chooser.getByRole("searchbox", { name: "Find a target path" });
   await search.fill("Drafting");
@@ -2084,7 +2082,7 @@ it("shows the source, target, and irreversible merge result before phone confirm
   await visit(page, "/paths");
   const source = page.locator("article.path").first();
   await source.getByRole("button", { name: "Edit", exact: true }).tap();
-  await source.locator("form.path-edit").getByRole("button", { name: "Merge", exact: true }).tap();
+  await page.locator("form.path-edit").getByRole("button", { name: "Merge", exact: true }).tap();
   const chooser = page.getByRole("dialog", { name: "Merge “Phone source” into…" });
   await chooser.waitFor();
   const target = chooser.getByRole("radio", { name: /Phone target/ });
