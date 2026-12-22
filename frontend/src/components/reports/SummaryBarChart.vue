@@ -387,8 +387,11 @@ const option = computed<EChartsOption>(() => ({
       color: chartTheme.value.muted,
       interval: 0,
       hideOverlap: true,
-      formatter: (_value: string, index: number) => {
-        const day = props.days[index];
+      formatter: (value: string, index: number) => {
+        const day =
+          props.days.find((candidate) => bucketLabel(candidate.date) === value) ??
+          props.days[index];
+        if (!day) return value;
         const label = `{bucket|${bucketLabel(day.date)}}`;
         return day.totalSeconds > 0
           ? `${label}\n{total|${aggregateDuration(day.totalSeconds)}}`
