@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 58" width="880" height="58" role="img" aria-label="Examples: From Quick MCP Queries to Visualized Gemini Analysis">
+  <defs>
+    <linearGradient id="ex-blue-light" gradientUnits="userSpaceOnUse" x1="67" y1="0" x2="291" y2="0">
+      <stop offset="0%" stop-color="#1d4ed8"/>
+      <stop offset="100%" stop-color="#4f46e5"/>
+    </linearGradient>
+    <linearGradient id="ex-gemini-light" gradientUnits="userSpaceOnUse" x1="451" y1="0" x2="637" y2="0">
+      <stop offset="0%" stop-color="#4f46e5"/>
+      <stop offset="100%" stop-color="#0d9488"/>
+    </linearGradient>
+  </defs>
+  <text
+    x="0"
+    y="15"
+    font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif"
+    font-size="12"
+    font-weight="700"
+    letter-spacing="0.07em"
+    fill="#2563b5"
+  >EXAMPLES</text>
+  <text
+    x="0"
+    y="47"
+    font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif"
+    font-size="25"
+    font-weight="700"
+    letter-spacing="-0.018em"
+    fill="#1f2328"
+  >From <tspan fill="url(#ex-blue-light)">Quick MCP Queries</tspan> to Visualized <tspan fill="url(#ex-gemini-light)">Gemini Analysis</tspan></text>
+</svg>

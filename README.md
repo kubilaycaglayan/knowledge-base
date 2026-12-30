@@ -1,19 +1,14 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme-headline-dark.svg" />
-  <source media="(prefers-color-scheme: light)" srcset="docs/assets/readme-headline-light.svg" />
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme-hero-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/readme-hero-light.svg" />
   <img
-    src="docs/assets/readme-headline-light.svg"
-    alt="Live Java/Spring Boot + OAuth2 MCP Server — Published in the OpenAI Marketplace"
-    width="880"
+    src="docs/assets/readme-hero-light.svg"
+    alt="Live Java/Spring Boot + OAuth2 MCP Server — Published in the OpenAI Marketplace. Personal Knowledge Base — Built for Any AI. Manage your work and study sessions, logs, notes, calendar, and Kanban boards in one place — then connect ChatGPT, Gemini, Claude, or any MCP-compatible AI to search, summarize, and analyze your own data."
+    width="900"
   />
 </picture>
-
-### Personal Knowledge Base — Built for Any AI
-
-Manage your work and study sessions, logs, notes, calendar, and Kanban boards in one place —<br/>
-then connect **ChatGPT**, **Gemini**, **Claude**, or any **MCP-compatible AI** to search, summarize, and analyze your own data.
 
 <br/>
 
@@ -42,9 +37,17 @@ then connect **ChatGPT**, **Gemini**, **Claude**, or any **MCP-compatible AI** t
 
 ---
 
-## Examples
+<a id="examples"></a>
 
-### From Quick MCP Queries to Visualized AI Analysis
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme-examples-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/readme-examples-light.svg" />
+  <img
+    src="docs/assets/readme-examples-light.svg"
+    alt="Examples: From Quick MCP Queries to Visualized Gemini Analysis"
+    width="880"
+  />
+</picture>
 
 Structured personal data lets **Gemini** synthesize multi-month project timelines — and lets any authorized AI answer questions about your workspace in real time.
 
@@ -64,7 +67,7 @@ Structured personal data lets **Gemini** synthesize multi-month project timeline
 
 ### OAuth 2.0 Handshake & Natural-Language Queries
 
-Connect any MCP client to `knowledgebase.blaqc.space/mcp` over OAuth 2.0 to query paths, labels, notes, and tracked hours in real time — out of the box with [ChatGPT's published plugin](https://chatgpt.com/plugins/plugin_asdk_app_6af3667d37d481918b64280d0e3fe857), **Claude**, **Codex CLI**, or any MCP-compatible coding agent.
+Connect any MCP client to [`knowledgebase.blaqc.space/mcp`](https://knowledgebase.blaqc.space/mcp) over OAuth 2.0 to query paths, labels, notes, and tracked hours in real time — out of the box with [ChatGPT's published plugin](https://chatgpt.com/plugins/plugin_asdk_app_6af3667d37d481918b64280d0e3fe857), **Claude**, **Codex CLI**, or any MCP-compatible coding agent.
 
 <br/>
 
@@ -80,7 +83,7 @@ Connect any MCP client to `knowledgebase.blaqc.space/mcp` over OAuth 2.0 to quer
 
 ## Architecture & Stack
 
-One canonical **Java 21 / Spring Boot 3.4** backend and **PostgreSQL 16** database serve every client — keeping domain rules, timers, and tenant boundaries on the server while clients stay thin.
+ **Java 21 / Spring Boot 3.4** and **PostgreSQL 16**
 
 ```mermaid
 flowchart LR
@@ -102,11 +105,6 @@ flowchart LR
     Caddy --> API
     API --> DB
 ```
-
-- **Backend & MCP Server:** Java 21, Spring Boot 3.4, Spring Authorization Server (OAuth 2.0 + PKCE), native `/ws/timers` WebSocket, PostgreSQL 16
-- **Web & Browser Clients:** Vue 3 + TypeScript + Vite web workspace; published Chrome MV3 extension (WXT + `chrome.identity` Google OAuth + Clockify import)
-- **Production Operations:** Outbound-only Cloudflare Tunnel + WAF Terraform (`deployment/cloudflare/`), Caddy origin proxy, volume-preserving deploys, and automated hourly local & remote backups
-
 ---
 
 ## Security & Engineering Highlights
@@ -227,8 +225,6 @@ flowchart LR
 ---
 
 <div align="center">
-
-Built by **Kubilay Caglayan** — Senior Software Engineer | Applied AI Engineer
 
 [kubilaycaglayan.com](https://kubilaycaglayan.com/) · [Live App](https://knowledgebase.blaqc.space) · [OpenAI Marketplace](https://chatgpt.com/plugins/plugin_asdk_app_6af3667d37d481918b64280d0e3fe857) · [Chrome Web Store](https://chromewebstore.google.com/detail/knowledge-base/obipoccdghbpbfknbaipmnajnjliefbb)
 
