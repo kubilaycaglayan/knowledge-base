@@ -31,7 +31,7 @@
   <img
     src="frontend/src/assets/landing/chatgpt-widget-demo-light.webp"
     alt="ChatGPT invoking Recall Personal Knowledge Base via MCP and rendering an interactive weekly hours chart"
-    width="380"
+    width="323"
   />
 </picture>
 
