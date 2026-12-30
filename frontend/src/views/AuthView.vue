@@ -1,5 +1,12 @@
+<script lang="ts">
+// GIS initialize() binds one callback per google.accounts.id instance, so route
+// credentials through the currently mounted AuthView (survives modal close/reopen).
+let initializedGoogleId: unknown = null;
+let activeGoogleCallback: ((credential: string) => void) | null = null;
+</script>
+
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref, watch } from "vue";
+import { nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { api, EXPIRED_SESSION_NOTICE_KEY } from "../lib/api";
 import { isDarkTheme, theme } from "../lib/theme";
 import { useAuthStore } from "../stores/auth";
@@ -24,7 +31,10 @@ declare global {
   }
 }
 
-const emit = defineEmits<{ authenticated: [] }>();
+const props = withDefaults(defineProps<{ modal?: boolean }>(), {
+  modal: false,
+});
+const emit = defineEmits<{ authenticated: []; close: [] }>();
 const auth = useAuthStore();
 const register = ref(false),
   email = ref(""),
@@ -94,23 +104,28 @@ async function googleLogin(idToken: string) {
   }
 }
 
-let googleInitialized = false;
+const handleGoogleCredential = (credential: string) => {
+  void googleLogin(credential);
+};
+
 let renderedGoogleStyle = "";
 let googleResizeObserver: ResizeObserver | undefined;
 function renderGoogleButton() {
   if (!googleConfigured || !googleButton.value || !window.google) return;
-  if (!googleInitialized) {
-    window.google.accounts.id.initialize({
+  const googleId = window.google.accounts.id;
+  if (initializedGoogleId !== googleId) {
+    googleId.initialize({
       client_id: googleClientId,
-      callback: (response) => void googleLogin(response.credential),
+      callback: (response) => activeGoogleCallback?.(response.credential),
     });
-    googleInitialized = true;
+    initializedGoogleId = googleId;
   }
-  const width = Math.min(320, googleButton.value.clientWidth || 320);
+  const maxWidth = props.modal ? 354 : 320;
+  const width = Math.min(maxWidth, googleButton.value.clientWidth || maxWidth);
   const signature = `${theme.value}:${width}`;
   if (signature === renderedGoogleStyle) return;
   renderedGoogleStyle = signature;
-  window.google.accounts.id.renderButton(googleButton.value, {
+  googleId.renderButton(googleButton.value, {
     theme: isDarkTheme(theme.value) ? "filled_black" : "outline",
     size: "large",
     width,
@@ -121,6 +136,7 @@ watch(theme, renderGoogleButton);
 let googleScript: HTMLScriptElement | null = null;
 
 onMounted(() => {
+  activeGoogleCallback = handleGoogleCredential;
   if (!googleConfigured) return;
   if (typeof ResizeObserver !== "undefined" && googleButton.value) {
     googleResizeObserver = new ResizeObserver(renderGoogleButton);
@@ -129,6 +145,7 @@ onMounted(() => {
 
   if (window.google) {
     renderGoogleButton();
+    void nextTick(renderGoogleButton);
     return;
   }
 
@@ -138,14 +155,36 @@ onMounted(() => {
 });
 
 onUnmounted(() => {
+  if (activeGoogleCallback === handleGoogleCredential) {
+    activeGoogleCallback = null;
+  }
   googleResizeObserver?.disconnect();
   googleScript?.removeEventListener("load", renderGoogleButton);
 });
 </script>
 
 <template>
-  <section class="auth card" aria-labelledby="auth-title">
-    <h1 id="auth-title">{{ register ? "Create account" : "Sign in" }}</h1>
+  <section
+    class="auth"
+    :class="modal ? 'auth-modal' : 'card'"
+    aria-labelledby="auth-title"
+  >
+    <div v-if="modal" class="auth-modal-header">
+      <h2 id="auth-title">
+        {{ register ? "Create account" : "Sign in to Knowledge Base" }}
+      </h2>
+      <button
+        class="auth-modal-close"
+        type="button"
+        aria-label="Close dialog"
+        @click="emit('close')"
+      >
+        ✕
+      </button>
+    </div>
+    <h1 v-else id="auth-title">
+      {{ register ? "Create account" : "Sign in" }}
+    </h1>
     <p v-if="expiredSessionNotice" class="notice" role="status">
       Your unsaved changes may be lost. Sign in to continue.
     </p>
@@ -156,6 +195,7 @@ onUnmounted(() => {
           type="email"
           name="email"
           autocomplete="username"
+          placeholder="you@example.com"
           :spellcheck="false"
           required
           aria-label="Email" /></label
@@ -167,6 +207,7 @@ onUnmounted(() => {
             :type="passwordVisible ? 'text' : 'password'"
             name="password"
             :autocomplete="register ? 'new-password' : 'current-password'"
+            placeholder="••••••••"
             minlength="9"
             required
             aria-label="Password"
@@ -212,6 +253,7 @@ onUnmounted(() => {
             :type="passwordConfirmationVisible ? 'text' : 'password'"
             name="passwordConfirmation"
             autocomplete="new-password"
+            placeholder="••••••••"
             required
             aria-label="Confirm password"
           /><button
@@ -263,14 +305,19 @@ onUnmounted(() => {
           role="alert"
           >{{ passwordConfirmationError }}</span
         ></label
-      ><button class="primary" type="submit" :disabled="submitting">
+      ><button class="primary auth-submit" type="submit" :disabled="submitting">
         <span v-if="submitting" class="auth-spinner" aria-hidden="true"></span>
         {{ register ? "Create account" : "Sign in" }}
       </button>
     </form>
     <div v-if="googleConfigured" class="google-login">
-      <p class="muted">or continue with</p>
-      <div ref="googleButton" aria-label="Continue with Google"></div>
+      <div v-if="modal" class="auth-divider">or</div>
+      <p v-else class="muted">or continue with</p>
+      <div
+        ref="googleButton"
+        class="google-button-host"
+        aria-label="Continue with Google"
+      ></div>
     </div>
     <p v-if="error" class="notice" role="alert">{{ error }}</p>
     <button
@@ -281,7 +328,11 @@ onUnmounted(() => {
     >
       Try again
     </button>
-    <button class="text-button" @click="register = !register">
+    <button
+      class="text-button auth-mode-toggle"
+      type="button"
+      @click="register = !register"
+    >
       {{
         register
           ? "Already have an account? Sign in"
@@ -290,3 +341,179 @@ onUnmounted(() => {
     </button>
   </section>
 </template>
+
+<style scoped>
+.auth.auth-modal {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+}
+
+.auth-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.auth-modal-header h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--workspace-strong);
+  text-wrap: initial;
+}
+
+.auth-modal-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  flex-shrink: 0;
+  border-radius: var(--workspace-radius);
+  border: 1px solid var(--workspace-border);
+  background: transparent;
+  color: var(--workspace-text);
+  font-size: 13px;
+  font-weight: 550;
+  cursor: pointer;
+  transition: background 0.12s, border-color 0.12s, color 0.12s;
+}
+
+.auth-modal-close:hover {
+  background: var(--workspace-hover);
+  color: var(--workspace-strong);
+}
+
+.auth.auth-modal form {
+  margin: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.auth.auth-modal label {
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--workspace-text);
+}
+
+.auth.auth-modal input {
+  width: 100%;
+  height: 38px;
+  min-height: 38px;
+  padding: 0 10px;
+  border-radius: var(--workspace-radius);
+  border: 1px solid var(--workspace-control-border);
+  background: var(--workspace-background);
+  color: var(--workspace-strong);
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+
+.auth.auth-modal .password-control input {
+  padding-right: 42px;
+}
+
+.auth.auth-modal .password-visibility {
+  right: 2px;
+  width: 34px;
+  min-height: 34px;
+  height: 34px;
+  padding: 4px;
+  color: var(--workspace-muted);
+}
+
+.auth.auth-modal .auth-submit {
+  width: 100%;
+  height: 40px;
+  min-height: 40px;
+  padding: 0 16px;
+  font-size: 13.5px;
+  font-weight: 550;
+}
+
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 14px 0;
+  font-size: 11.5px;
+  color: var(--workspace-muted);
+}
+
+.auth-divider::before,
+.auth-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--workspace-border);
+}
+
+.auth.auth-modal .google-button-host {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+
+.auth.auth-modal .notice {
+  margin: 12px 0 0;
+  font-size: 12.5px;
+}
+
+.auth.auth-modal .auth-retry {
+  width: 100%;
+  margin-top: 10px;
+}
+
+.auth.auth-modal .auth-mode-toggle {
+  width: 100%;
+  margin-top: 14px;
+  border-color: var(--workspace-border);
+  background: transparent;
+  color: var(--workspace-muted);
+  font-size: 12.5px;
+  font-weight: 550;
+}
+
+.auth.auth-modal .auth-mode-toggle:hover:not(:disabled) {
+  background: var(--workspace-hover);
+  color: var(--workspace-strong);
+  border-color: var(--workspace-control-border);
+}
+
+@media (max-width: 700px) {
+  .auth-modal-close {
+    min-width: 44px;
+    min-height: 44px;
+    width: 44px;
+    height: 44px;
+  }
+
+  .auth.auth-modal input {
+    height: auto;
+    min-height: 44px;
+  }
+
+  .auth.auth-modal .password-visibility {
+    width: 40px;
+    min-height: 40px;
+    height: 40px;
+  }
+
+  .auth.auth-modal .auth-submit,
+  .auth.auth-modal .auth-mode-toggle,
+  .auth.auth-modal .auth-retry {
+    height: auto;
+    min-height: 44px;
+  }
+}
+</style>

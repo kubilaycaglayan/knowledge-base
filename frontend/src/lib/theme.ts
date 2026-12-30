@@ -97,6 +97,9 @@ export function toggleTheme() {
             : "dark";
   setThemePreference(next);
 }
+export function toggleLightDarkTheme() {
+  setThemePreference(isDarkTheme(theme.value) ? "light" : "dark");
+}
 
 if (typeof window !== "undefined") {
   window

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { chromium } from "playwright";
+import { openSignInModal } from "./auth-helpers.mjs";
 import { after, before, it } from "node:test";
 
 const baseUrl = process.env.TRANSFERS_E2E_BASE_URL;
@@ -42,6 +43,7 @@ before(async () => {
   context.setDefaultTimeout(10000);
   page = await context.newPage();
   await page.goto(`${baseUrl}/`, { waitUntil: "domcontentloaded", timeout: 30000 });
+  await openSignInModal(page);
   await page.getByRole("button", { name: /New here\? Create an account/ }).click();
   await page.getByRole("textbox", { name: "Email" }).fill(email);
   await page.getByRole("textbox", { name: "Password", exact: true }).fill(password);
@@ -97,6 +99,7 @@ it("exports and reimports Knowledge Base CSV, validates input, and imports Clock
   importContext.setDefaultTimeout(10000);
   const importPage = await importContext.newPage();
   await importPage.goto(`${baseUrl}/`, { waitUntil: "domcontentloaded", timeout: 30000 });
+  await openSignInModal(importPage);
   await importPage.getByRole("button", { name: /New here\? Create an account/ }).click();
   await importPage.getByRole("textbox", { name: "Email" }).fill(`transfer-import-${Date.now()}@example.com`);
   await importPage.getByRole("textbox", { name: "Password", exact: true }).fill(password);

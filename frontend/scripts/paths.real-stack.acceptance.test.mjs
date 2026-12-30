@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
+import { openSignInModal } from "./auth-helpers.mjs";
 import { after, before, it } from "node:test";
 
 const baseUrl = process.env.PATHS_E2E_BASE_URL;
@@ -46,6 +47,7 @@ before(async () => {
   context.setDefaultTimeout(10000);
   page = await context.newPage();
   await page.goto(`${baseUrl}/`, { waitUntil: "domcontentloaded", timeout: 30000 });
+  await openSignInModal(page);
   await page.getByRole("button", { name: /New here\? Create an account/ }).click();
   await page.getByRole("textbox", { name: "Email" }).fill(email);
   await page.getByRole("textbox", { name: "Password", exact: true }).fill(password);
@@ -445,6 +447,7 @@ it("opens an owned Path history directly and keeps missing or foreign Path IDs p
     const foreignPage = await foreignContext.newPage();
     foreignPage.setDefaultTimeout(10000);
     await foreignPage.goto(`${baseUrl}/`, { waitUntil: "domcontentloaded", timeout: 30000 });
+    await openSignInModal(foreignPage);
     await foreignPage.getByRole("button", { name: /New here\? Create an account/ }).click();
     const foreignEmail = `paths-foreign-${Date.now()}@example.com`;
     await foreignPage.getByRole("textbox", { name: "Email" }).fill(foreignEmail);

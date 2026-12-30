@@ -393,7 +393,7 @@ async function fixture(t, width, { warmup = false, clock = false, authenticated 
   if (clock) await page.clock.install();
   await page.goto(server.resolvedUrls.local[0]);
   if (authenticated) await page.locator(".dashboard-shell > header nav").waitFor();
-  else await page.locator(".auth").waitFor();
+  else await page.locator(".landing-root").waitFor();
   return { page, requests, completedRequests, reportQueries, calendarLabels, paths, pathOrderWrites, pathMergeWrites, setBrowserZoom: browserZoom ? (factor) => setBrowserZoom(page, factor) : null };
 }
 
@@ -474,7 +474,7 @@ it("keeps protected deep-link content hidden while signed out and restores it af
   await page.getByRole("heading", { name: "Sign in" }).waitFor();
   assert.equal(await page.locator(".reports-page").count(), 0);
   assert.equal(await page.getByRole("navigation", { name: "Main navigation" }).count(), 0);
-  assert.match(await page.title(), /Knowledge Base.*Sign in/);
+  assert.equal(await page.title(), "Knowledge Base");
 
   await page.getByRole("textbox", { name: "Email" }).fill("nav-test@example.test");
   await page.getByRole("textbox", { name: "Password" }).fill("nav-test-password");
@@ -1242,11 +1242,12 @@ it("clears authentication on sign-out and keeps protected routes gated on Back a
   await page.locator(".reports-page").waitFor();
   await activate(page.getByRole("button", { name: "Sign out" }));
   await page.getByRole("alertdialog").getByRole("button", { name: "Sign out", exact: true }).click();
-  await page.getByRole("heading", { name: "Sign in" }).waitFor();
+  await page.locator(".landing-root").waitFor();
+  assert.equal(await page.getByRole("dialog").count(), 0);
   assert.equal(await page.evaluate(() => localStorage.getItem("know_token")), null);
 
   await page.goBack();
-  await page.getByRole("heading", { name: "Sign in" }).waitFor();
+  await page.locator(".landing-root").waitFor();
   assert.equal(new URL(page.url()).pathname, "/");
   assert.equal(await page.locator(".reports-page").count(), 0);
 

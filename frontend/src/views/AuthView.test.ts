@@ -251,4 +251,33 @@ describe("AuthView", () => {
     );
     expect(wrapper.emitted("authenticated")).toBeUndefined();
   });
+
+  it("renders modal heading, close button, and full-width Google sign-in across modal reopens", async () => {
+    vi.stubEnv("VITE_GOOGLE_CLIENT_ID", "google-client-id");
+    vi.mocked(api).mockResolvedValue({ token: "modal-google-token" });
+    let callback: ((response: { credential: string }) => void) | undefined;
+    const initialize = vi.fn((options) => {
+      callback = options.callback;
+    });
+    const renderButton = vi.fn();
+    testWindow.google = { accounts: { id: { initialize, renderButton } } };
+
+    const first = mount(AuthView, { props: { modal: true } });
+    expect(first.get("h2").text()).toBe("Sign in to Knowledge Base");
+    expect(first.find("h1").exists()).toBe(false);
+    expect(renderButton).toHaveBeenCalledWith(
+      expect.any(HTMLElement),
+      expect.objectContaining({ width: 354 }),
+    );
+    await first.get('button[aria-label="Close dialog"]').trigger("click");
+    expect(first.emitted("close")).toHaveLength(1);
+    first.unmount();
+
+    const second = mount(AuthView, { props: { modal: true } });
+    expect(initialize).toHaveBeenCalledTimes(1);
+    callback?.({ credential: "reopened-modal-token" });
+    await flushPromises();
+    expect(second.emitted("authenticated")).toHaveLength(1);
+    second.unmount();
+  });
 });

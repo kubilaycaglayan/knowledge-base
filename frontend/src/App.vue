@@ -1,16 +1,15 @@
 <script setup lang="ts">
-import { inject, onBeforeUnmount, onMounted, ref, watch, watchEffect } from "vue";
+import { computed, inject, onBeforeUnmount, onMounted, ref, watch, watchEffect } from "vue";
 import { useTimerStore } from "./stores/timer";
 import { routeLocationKey, routerKey } from "vue-router";
-import AuthView from "./views/AuthView.vue";
+import LandingView from "./views/LandingView.vue";
 import FloatingTimeTracker from "./components/FloatingTimeTracker.vue";
 import AppSnackbar from "./components/AppSnackbar.vue";
 import GlobalSearch from "./components/GlobalSearch.vue";
-import ThemeToggle from "./components/ThemeToggle.vue";
 import { useAuthStore } from "./stores/auth";
 import { useBoardsStore } from "./stores/boards";
 import { usePreferencesStore } from "./stores/preferences";
-import { api } from "./lib/api";
+import { api, EXPIRED_SESSION_NOTICE_KEY } from "./lib/api";
 import {
   clearWarmupCooldown,
   pageDataTasks,
@@ -26,6 +25,36 @@ const router = inject(routerKey, undefined);
 const showLogoutConfirmation = ref(false);
 const signingOut = ref(false);
 const signOutError = ref("");
+const suppressAutoSignIn = ref(false);
+const shouldAutoOpenSignIn = computed(() => {
+  if (auth.isAuthenticated || suppressAutoSignIn.value) return false;
+  try {
+    if (sessionStorage.getItem(EXPIRED_SESSION_NOTICE_KEY) === "1") return true;
+  } catch {
+    /* Storage may be unavailable. */
+  }
+  const routePending = Boolean(
+    route && Array.isArray(route.matched) && route.matched.length === 0,
+  );
+  const path =
+    routePending && typeof window !== "undefined"
+      ? window.location.pathname || "/"
+      : route?.path || "/";
+  if (path !== "/") return true;
+  const redirect =
+    routePending && typeof window !== "undefined"
+      ? new URLSearchParams(window.location.search).get("redirect")
+      : route?.query?.redirect;
+  return typeof redirect === "string" && redirect.length > 0;
+});
+watch(
+  () => [route?.path, route?.query?.redirect] as const,
+  ([path, redirect]) => {
+    if (suppressAutoSignIn.value && (path !== "/" || Boolean(redirect))) {
+      suppressAutoSignIn.value = false;
+    }
+  },
+);
 watch(
   () => auth.token,
   (token, previous, onCleanup) => {
@@ -33,6 +62,7 @@ watch(
     // A signed-out browser forgets the cooldown so the next account warms up too.
     if (!token && previous) clearWarmupCooldown();
     if (token) {
+      suppressAutoSignIn.value = false;
       void preferences.load();
       tracker.acquire();
       const warmup = scheduleWarmup({
@@ -89,13 +119,16 @@ onBeforeUnmount(() => {
   document.removeEventListener("focusout", handleFocusOut);
 });
 watchEffect(() => {
+  if (!auth.isAuthenticated) {
+    document.title = "Knowledge Base";
+    return;
+  }
   const path = route?.path || "/";
   // A single record's address (/notes/:id, /logs/:id, …) is titled by its kind.
   const detail: Record<string, string> = { notes: "Note", sessions: "Session", logs: "Log", paths: "Path", labels: "Label" };
   const [section, id] = path.slice(1).split("/");
-  const page = !auth.isAuthenticated
-    ? "Sign in"
-    : route?.name === "not-found"
+  const page =
+    route?.name === "not-found"
       ? "Page not found"
     : id && detail[section]
       ? detail[section]
@@ -110,9 +143,11 @@ async function logout() {
   signOutError.value = "";
   try {
     await api("/openai-connections/browser-session", { method: "DELETE" });
+    suppressAutoSignIn.value = true;
     showLogoutConfirmation.value = false;
     auth.clearToken();
-    void router?.replace("/");
+    await router?.replace("/");
+    if (router) suppressAutoSignIn.value = false;
   } catch {
     signOutError.value = "Could not sign out completely. Check your connection and try again.";
   } finally {
@@ -120,25 +155,36 @@ async function logout() {
   }
 }
 function authenticated() {
+  suppressAutoSignIn.value = false;
   auth.refresh();
   const redirect = route?.query?.redirect;
-  const destination =
-    typeof redirect === "string" &&
-    redirect.startsWith("/") &&
-    !redirect.startsWith("//")
-      ? redirect
-      : "/";
-  void router?.replace(destination);
+  if (typeof redirect === "string") {
+    const destination =
+      redirect.startsWith("/") && !redirect.startsWith("//")
+        ? redirect
+        : "/";
+    void router?.replace(destination);
+    return;
+  }
+  const currentPath = route?.path || "/";
+  if (currentPath === "/" || currentPath === "/auth") {
+    void router?.replace("/");
+  }
 }
 </script>
 <template>
-  <div class="shell dashboard-shell">
+  <LandingView
+    v-if="!auth.isAuthenticated"
+    :initial-sign-in-open="shouldAutoOpenSignIn"
+    @authenticated="authenticated"
+  />
+  <div v-else class="shell dashboard-shell">
     <a class="dashboard-skip" href="#main-content">Skip to content</a>
     <header>
       <RouterLink class="brand" to="/" aria-label="Knowledge Base" translate="no"
         >knowledge<span> </span>base</RouterLink
       >
-      <nav v-if="auth.isAuthenticated" aria-label="Main navigation">
+      <nav aria-label="Main navigation">
         <RouterLink to="/board"
           ><svg class="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
             <rect x="2" y="2" width="3.5" height="12" rx=".75" />
@@ -189,9 +235,8 @@ function authenticated() {
           Labels</RouterLink>
       </nav>
       <div class="shell-actions">
-        <GlobalSearch v-if="auth.isAuthenticated && router" />
+        <GlobalSearch v-if="router" />
         <RouterLink
-          v-if="auth.isAuthenticated"
           class="settings-link"
           to="/settings"
           aria-label="Settings"
@@ -209,9 +254,7 @@ function authenticated() {
             />
           </svg>
         </RouterLink>
-        <ThemeToggle v-else />
         <button
-          v-if="auth.isAuthenticated"
           class="ghost"
           type="button"
           aria-haspopup="dialog"
@@ -267,10 +310,7 @@ function authenticated() {
       </v-card>
     </v-dialog>
     <main id="main-content" tabindex="-1">
-      <AuthView
-        v-if="!auth.isAuthenticated"
-        @authenticated="authenticated"
-      /><RouterView v-else />
+      <RouterView />
     </main>
     <FloatingTimeTracker v-if="showFloatingTracker()" />
     <AppSnackbar />

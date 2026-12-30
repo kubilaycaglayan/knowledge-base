@@ -23,7 +23,7 @@ const stubs = {
   RouterView: { template: "<div />" },
   FloatingTimeTracker: { template: "<aside />" },
   AppSnackbar: { template: "<div />" },
-  AuthView: { template: "<div />" },
+  LandingView: { props: ["initialSignInOpen"], template: "<div />" },
 };
 
 describe("App navigation warm-up", () => {
