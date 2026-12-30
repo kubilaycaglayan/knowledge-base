@@ -19,7 +19,14 @@ user is asked to restart the connection from OpenAI. Existing Knowledge Base
 browser sessions may allow a restarted connection to go directly to consent.
 
 The Recall plugin uses OAuth rather than asking users to create a manual MCP
-token. When enabled by deployment configuration, OpenAI discovers the server
+token. To enable the OpenAI plugin authorization flow in a deployment, set
+`OPENAI_OAUTH_ENABLED=true`, configure a unique `OPENAI_OAUTH_CLIENT_SECRET` in
+the deployment secret store and OpenAI dashboard, set `OPENAI_OAUTH_ISSUER` to
+the public HTTPS site origin, and configure `OPENAI_OAUTH_REDIRECT_URIS` with
+the exact callback URL shown by OpenAI. Keep the verification token in
+`OPENAI_DOMAIN_CHALLENGE`; never put OAuth secrets in the plugin ZIP.
+
+When enabled by deployment configuration, OpenAI discovers the server
 through the OAuth and protected-resource metadata endpoints. Users sign in to
 their existing Knowledge Base account with its password or, when Google sign-in
 is configured, a Google account already linked to that Knowledge Base account.
