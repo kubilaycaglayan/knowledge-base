@@ -219,7 +219,7 @@ legacy_activity_count="$(
 
 if [[ "${SMOKE_FULL_STACK:-0}" == "1" ]]; then
   for attempt in {1..240}; do
-    if curl -kfsS --connect-timeout 2 --max-time 5 "https://localhost:${PROXY_HTTPS_PORT}"/ | grep -q 'id="app"'; then
+    if curl -kfsS --connect-timeout 2 --max-time 5 "https://localhost:${PROXY_HTTPS_PORT}"/ | grep 'id="app"' >/dev/null; then
       break
     fi
     if [[ "$attempt" == 240 ]]; then
@@ -236,7 +236,7 @@ if [[ "${SMOKE_FULL_STACK:-0}" == "1" ]]; then
   proxy_challenge="$(curl -kfsS --connect-timeout 2 --max-time 5 "https://localhost:${PROXY_HTTPS_PORT}/.well-known/openai-apps-challenge")"
   [[ "$proxy_challenge" == "$OPENAI_DOMAIN_CHALLENGE" ]]
   curl -kfsS --connect-timeout 2 --max-time 5 "https://localhost:${PROXY_HTTPS_PORT}/connect/openai/login" \
-    | grep -q '<h1>Sign in</h1>'
+    | grep '<h1>Sign in</h1>' >/dev/null
   proxy_login_headers="$(curl -kfsS -D - -o /dev/null --connect-timeout 2 --max-time 5 \
     "https://localhost:${PROXY_HTTPS_PORT}/connect/openai/login")"
   printf '%s' "$proxy_login_headers" | grep -Eqi '^set-cookie: SESSION=.*; secure'
@@ -257,17 +257,17 @@ if [[ "${SMOKE_FULL_STACK:-0}" == "1" ]]; then
   [[ "$proxy_oauth_redirect" == "https://localhost:${PROXY_HTTPS_PORT}/connect/openai/login" ]]
   # The theme bootstrap must be served as JavaScript through the deployed proxy.
   curl -kfsS --connect-timeout 2 --max-time 5 "https://localhost:${PROXY_HTTPS_PORT}/theme.js" \
-    | grep -q 'knowledge-base-theme'
+    | grep 'knowledge-base-theme' >/dev/null
   curl -kfsSI -X OPTIONS \
     -H 'Origin: http://localhost:5177' \
     -H 'Access-Control-Request-Method: GET' \
     "https://localhost:${PROXY_HTTPS_PORT}"/api/v1/paths \
-    | grep -qi '^access-control-allow-origin: http://localhost:5177'
+    | grep -i '^access-control-allow-origin: http://localhost:5177' >/dev/null
   if curl -kfsSI -X OPTIONS \
     -H 'Origin: https://untrusted.example' \
     -H 'Access-Control-Request-Method: GET' \
     "https://localhost:${PROXY_HTTPS_PORT}"/api/v1/paths \
-    | grep -qi '^access-control-allow-origin:'; then
+    | grep -i '^access-control-allow-origin:' >/dev/null; then
     echo "untrusted CORS origin was allowed" >&2
     exit 1
   fi
@@ -275,7 +275,7 @@ if [[ "${SMOKE_FULL_STACK:-0}" == "1" ]]; then
   curl -kfsSL -H 'Content-Type: application/json' \
     --data "{\"email\":\"$proxy_email\",\"password\":\"correct-horse-battery\"}" \
     "https://localhost:${PROXY_HTTPS_PORT}/api/v1/auth/register" \
-    | grep -q '"token"'
+    | grep '"token"' >/dev/null
   # Verify the production Cloudflare origin proxy routes the OpenAI OAuth
   # endpoints to the API instead of falling through to the web application's
   # SPA response. Cloudflare terminates public TLS before this origin.
@@ -284,11 +284,11 @@ if [[ "${SMOKE_FULL_STACK:-0}" == "1" ]]; then
     "${cloudflare_proxy}/.well-known/openai-apps-challenge")"
   [[ "$cloudflare_challenge" == "$OPENAI_DOMAIN_CHALLENGE" ]]
   curl -fsS --connect-timeout 2 --max-time 5 \
-    "${cloudflare_proxy}/.well-known/oauth-authorization-server" | grep -q 'http://api:8080'
+    "${cloudflare_proxy}/.well-known/oauth-authorization-server" | grep 'http://api:8080' >/dev/null
   curl -fsS --connect-timeout 2 --max-time 5 \
-    "${cloudflare_proxy}/.well-known/oauth-protected-resource" | grep -q 'authorization_servers'
+    "${cloudflare_proxy}/.well-known/oauth-protected-resource" | grep 'authorization_servers' >/dev/null
   curl -fsS --connect-timeout 2 --max-time 5 \
-    "${cloudflare_proxy}/connect/openai/login" | grep -q '<h1>Sign in</h1>'
+    "${cloudflare_proxy}/connect/openai/login" | grep '<h1>Sign in</h1>' >/dev/null
   cloudflare_authorize_status="$(curl -sS --connect-timeout 2 --max-time 5 -o /dev/null -w '%{http_code}' \
     "${cloudflare_proxy}/oauth2/authorize")"
   [[ "$cloudflare_authorize_status" == "400" ]]
@@ -300,13 +300,13 @@ if [[ "${SMOKE_FULL_STACK:-0}" == "1" ]]; then
   curl -sS --connect-timeout 2 --max-time 5 -D - -o /dev/null \
     -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
     --data "$cloudflare_mcp_payload" "${cloudflare_proxy}/mcp" \
-    | grep -Eqi '^www-authenticate: Bearer resource_metadata="http://api:8080/\.well-known/oauth-protected-resource"'
+    | grep -Ei '^www-authenticate: Bearer resource_metadata="http://api:8080/\.well-known/oauth-protected-resource"' >/dev/null
   # The timer WebSocket must reach the API through both the local proxy and
   # the production (Cloudflare) proxy config: a proxy that serves the web app
   # for /ws/* instead leaves every client polling /timers/current.
   for proxy_port in "$PROXY_HTTP_PORT" "$PROXY_CLOUDFLARE_PORT"; do
     for attempt in {1..240}; do
-      if curl -fsS --connect-timeout 2 --max-time 5 "http://localhost:${proxy_port}/" | grep -q 'id="app"'; then
+      if curl -fsS --connect-timeout 2 --max-time 5 "http://localhost:${proxy_port}/" | grep 'id="app"' >/dev/null; then
         break
       fi
       if [[ "$attempt" == 240 ]]; then
@@ -338,7 +338,7 @@ mcp_tools="$(api "${mcp_header[@]}" "${content_json[@]}" --post-data='{"jsonrpc"
 if [[ "${SMOKE_FULL_STACK:-0}" == "1" ]]; then
   curl -kfsS --connect-timeout 2 --max-time 5 -H "Authorization: Bearer $mcp_secret" \
     -H 'Content-Type: application/json' --data '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}' \
-    "https://localhost:${PROXY_HTTPS_PORT}/mcp" | grep -q 'notes_list'
+    "https://localhost:${PROXY_HTTPS_PORT}/mcp" | grep 'notes_list' >/dev/null
 fi
 
 # A deployment must accept a token issued by the previous API container.
@@ -372,7 +372,7 @@ api "${header[@]}" http://localhost:8080/api/v1/auth/me | grep -Fq "$email"
 if [[ "${SMOKE_FULL_STACK:-0}" == "1" ]]; then
   curl -kfsS --retry 15 --retry-connrefused --retry-delay 2 \
     -H "Authorization: Bearer $token" \
-    "https://localhost:${PROXY_HTTPS_PORT}/api/v1/auth/me" | grep -Fq "$email"
+    "https://localhost:${PROXY_HTTPS_PORT}/api/v1/auth/me" | grep -F "$email" >/dev/null
 fi
 api http://localhost:8080/api/v1/auth/google/config | grep -q '"clientId"'
 if api "${content_json[@]}" --post-data='{"idToken":"not-a-real-google-token"}' \
