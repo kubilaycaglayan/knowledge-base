@@ -418,7 +418,7 @@ onBeforeUnmount(() => {
               <p class="section-desc">
                 Structured personal data let
                 Gemini synthesize multi-month project timelines — and let any
-                connected AI answer questions about huge personal database in real time.
+                authorized AI answer questions about huge personal database in real time.
               </p>
             </div>
 
