@@ -316,7 +316,7 @@ onBeforeUnmount(() => {
                   Chrome Extension ↗
                 </a>
                 <a
-                  class="btn btn-ghost"
+                  class="btn btn-ghost btn-lg"
                   href="https://github.com/kubilaycaglayan/knowledge-base"
                   target="_blank"
                   rel="noopener noreferrer"
