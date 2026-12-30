@@ -1,6 +1,14 @@
 <div align="center">
 
-# Knowledge Base
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme-headline-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/readme-headline-light.svg" />
+  <img
+    src="docs/assets/readme-headline-light.svg"
+    alt="Live Java/Spring Boot + OAuth2 MCP Server — Published in the OpenAI Marketplace"
+    width="880"
+  />
+</picture>
 
 ### Personal Knowledge Base — Built for Any AI
 
