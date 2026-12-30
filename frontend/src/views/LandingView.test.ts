@@ -110,4 +110,19 @@ describe("LandingView", () => {
     scrollTo.mockRestore();
     wrapper.unmount();
   });
+
+  it("locks scroll on documentElement without double-padding or touching body overflow", async () => {
+    const wrapper = mount(LandingView, { attachTo: document.body });
+
+    await wrapper.get("header button.btn-secondary").trigger("click");
+    expect(document.documentElement.style.overflow).toBe("hidden");
+    expect(document.documentElement.style.paddingRight).toBe("");
+    expect(document.body.style.overflow).toBe("");
+    expect(document.body.style.paddingRight).toBe("");
+
+    await wrapper.get('button[aria-label="Close dialog"]').trigger("click");
+    expect(document.documentElement.style.overflow).toBe("");
+    expect(document.documentElement.style.paddingRight).toBe("");
+    wrapper.unmount();
+  });
 });

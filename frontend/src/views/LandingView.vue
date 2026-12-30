@@ -5,7 +5,8 @@ import AuthView from "./AuthView.vue";
 import { vBackdropClose } from "../lib/backdrop-close";
 import { vDialogFocus } from "../lib/dialog-focus";
 import { isDarkTheme, theme, toggleLightDarkTheme } from "../lib/theme";
-import chatgptWidgetDemo from "../assets/landing/chatgpt-widget-demo.png";
+import chatgptWidgetDemoLight from "../assets/landing/chatgpt-widget-demo-light.webp";
+import chatgptWidgetDemoDark from "../assets/landing/chatgpt-widget-demo-dark.webp";
 import oauthMcpQuery from "../assets/landing/oauth-mcp-query.png";
 import projectProgressionLight from "../assets/landing/project-progression-light.png";
 import projectProgressionDark from "../assets/landing/project-progression-dark.png";
@@ -32,6 +33,9 @@ const oauthShotAlt =
   "ChatGPT connecting to the Knowledge Base MCP server over OAuth 2.0 and querying monthly tracked hours";
 
 const darkMode = computed(() => isDarkTheme(theme.value));
+const activeHeroImg = computed(() =>
+  darkMode.value ? chatgptWidgetDemoDark : chatgptWidgetDemoLight,
+);
 const activeChartImg = computed(() =>
   darkMode.value ? projectProgressionDark : projectProgressionLight,
 );
@@ -48,27 +52,36 @@ watch(
   },
 );
 
-let previousBodyOverflow = "";
-let previousBodyPaddingRight = "";
+let scrollLocked = false;
+let previousHtmlOverflow = "";
+let previousHtmlPaddingRight = "";
+
+function unlockScroll() {
+  if (!scrollLocked || typeof document === "undefined") return;
+  const root = document.documentElement;
+  root.style.overflow = previousHtmlOverflow;
+  root.style.paddingRight = previousHtmlPaddingRight;
+  scrollLocked = false;
+}
 
 watch(
   modalActive,
   (active) => {
     if (typeof document === "undefined") return;
     if (active) {
-      previousBodyOverflow = document.body.style.overflow;
-      previousBodyPaddingRight = document.body.style.paddingRight;
-      const scrollbarWidth =
-        typeof window !== "undefined"
-          ? window.innerWidth - document.documentElement.clientWidth
-          : 0;
-      if (scrollbarWidth > 0) {
-        document.body.style.paddingRight = `${scrollbarWidth}px`;
+      if (scrollLocked) return;
+      const root = document.documentElement;
+      previousHtmlOverflow = root.style.overflow;
+      previousHtmlPaddingRight = root.style.paddingRight;
+      const beforeWidth = document.body.clientWidth;
+      root.style.overflow = "hidden";
+      const widthDelta = document.body.clientWidth - beforeWidth;
+      if (widthDelta > 0) {
+        root.style.paddingRight = `${widthDelta}px`;
       }
-      document.body.style.overflow = "hidden";
+      scrollLocked = true;
     } else {
-      document.body.style.overflow = previousBodyOverflow;
-      document.body.style.paddingRight = previousBodyPaddingRight;
+      unlockScroll();
     }
   },
   { immediate: true },
@@ -114,8 +127,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   document.removeEventListener("keydown", handleKeydown);
-  document.body.style.overflow = previousBodyOverflow;
-  document.body.style.paddingRight = previousBodyPaddingRight;
+  unlockScroll();
 });
 </script>
 
@@ -369,20 +381,29 @@ onBeforeUnmount(() => {
                   <span class="frame-dots" aria-hidden="true"
                     ><span></span><span></span><span></span
                   ></span>
-                  <span>ChatGPT Demonstration</span>
+                  <span>ChatGPT in Action</span>
                 </div>
               </div>
               <button
                 type="button"
                 class="hero-shot-wrap shot-trigger"
-                aria-label="Enlarge ChatGPT demonstration screenshot"
-                @click="openLightbox(chatgptWidgetDemo, heroShotAlt, 1336, 1758)"
+                aria-label="Enlarge ChatGPT in Action screenshot"
+                @click="openLightbox(activeHeroImg, heroShotAlt, 1170, 1776)"
               >
                 <img
-                  :src="chatgptWidgetDemo"
+                  class="theme-img-light"
+                  :src="chatgptWidgetDemoLight"
                   :alt="heroShotAlt"
-                  width="1336"
-                  height="1758"
+                  width="1170"
+                  height="1776"
+                  fetchpriority="high"
+                />
+                <img
+                  class="theme-img-dark"
+                  :src="chatgptWidgetDemoDark"
+                  :alt="heroShotAlt"
+                  width="1170"
+                  height="1776"
                   fetchpriority="high"
                 />
               </button>
@@ -392,13 +413,6 @@ onBeforeUnmount(() => {
                   authenticating via OAuth 2.0 and rendering a native chart
                   widget directly from live Spring Boot MCP responses.</span
                 >
-                <button
-                  type="button"
-                  class="zoom-hint zoom-hint-btn"
-                  @click="openLightbox(chatgptWidgetDemo, heroShotAlt, 1336, 1758)"
-                >
-                  Click to zoom
-                </button>
               </div>
             </div>
           </div>

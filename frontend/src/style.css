@@ -3,7 +3,6 @@ html {
   scroll-padding-bottom: calc(120px + env(safe-area-inset-bottom));
 }
 html:has(.landing-root) {
-  scrollbar-gutter: auto;
   scroll-padding-top: 59px;
   scroll-padding-bottom: 0;
 }

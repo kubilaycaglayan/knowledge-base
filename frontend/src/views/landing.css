@@ -448,6 +448,9 @@
 
 /* Hero right visual showcase */
 .showcase-frame {
+  width: 100%;
+  max-width: 323px;
+  justify-self: center;
   background: var(--workspace-surface);
   border: 1px solid var(--workspace-border);
   border-radius: var(--card-radius);
@@ -499,17 +502,33 @@
 }
 
 .hero-shot-wrap {
-  background: #000000;
+  background: #ffffff;
   cursor: zoom-in;
   display: flex;
   justify-content: center;
   align-items: flex-start;
 }
 
+.landing-root.is-dark .hero-shot-wrap {
+  background: #000000;
+}
+
 .hero-shot-wrap img {
   display: block;
   width: 100%;
   height: auto;
+}
+
+.hero-shot-wrap img.theme-img-dark {
+  display: none;
+}
+
+.landing-root.is-dark .hero-shot-wrap img.theme-img-light {
+  display: none;
+}
+
+.landing-root.is-dark .hero-shot-wrap img.theme-img-dark {
+  display: block;
 }
 
 .frame-caption {

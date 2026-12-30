@@ -301,7 +301,7 @@ onMounted(load);
     <section v-if="activeTab === 'mcp'" id="settings-panel-mcp" class="settings-data" role="tabpanel" aria-labelledby="settings-tab-mcp" tabindex="0">
       <section class="card settings-card settings-intro-card">
         <p class="section-kicker">READ-ONLY INTEGRATIONS</p><h2>MCP access</h2>
-        <p>Create a token for Codex or Claude. The secret is shown once; each token can only read the categories you select.</p>
+        <p>Create a token for Codex, Gemini or any AI provider. The secret is shown once; each token can only read the categories you select.</p>
         <form class="settings-form" @submit.prevent="createMcpToken">
           <label>Token name<input v-model="mcpName" name="mcpTokenName" autocomplete="off" maxlength="100" required placeholder="e.g. Codex desktop…" /></label>
           <label>Expires after<select v-model="mcpExpiry" name="mcpExpiry"><option value="fifteen_minutes">15 minutes</option><option value="three_hours">Three hours</option><option value="one_week">One week</option><option value="one_month">One month</option><option value="four_months">Four months</option><option value="one_year">One year</option></select></label>
