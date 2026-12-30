@@ -374,6 +374,37 @@
   align-items: center;
 }
 
+.hero-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  margin: 0 0 16px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--workspace-surface);
+  border: 1px solid var(--workspace-border);
+  box-shadow: 0 1px 2px rgba(17, 24, 39, 0.04);
+  font-size: 12.5px;
+  font-weight: 550;
+  line-height: 1.4;
+  letter-spacing: -0.008em;
+  color: var(--workspace-text);
+}
+
+.landing-root.is-dark .hero-eyebrow {
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.24);
+}
+
+.hero-live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--workspace-success);
+  box-shadow: 0 0 0 3px var(--workspace-success-bg);
+}
+
 .hero h1 {
   margin: 0 0 18px;
   font-size: 44px;
@@ -629,6 +660,15 @@
 }
 
 /* Subtle typographic gradients (harmonized with focus blue / indigo / teal) */
+.text-gradient-mcp {
+  background: linear-gradient(100deg, #1d4ed8 0%, #4f46e5 55%, #0d9488 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  font-weight: 700;
+}
+
 .text-gradient-blue {
   background: linear-gradient(100deg, #1d4ed8 0%, #4f46e5 100%);
   -webkit-background-clip: text;
@@ -653,6 +693,12 @@
   -webkit-text-fill-color: transparent;
   font-weight: 650;
   white-space: nowrap;
+}
+
+.landing-root.is-dark .text-gradient-mcp {
+  background: linear-gradient(100deg, #60a5fa 0%, #818cf8 55%, #2dd4bf 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
 }
 
 .landing-root.is-dark .text-gradient-blue {
@@ -943,6 +989,17 @@
 
   .hero h1 {
     font-size: 24px;
+  }
+
+  .hero-eyebrow {
+    font-size: 12px;
+    padding: 5px 10px;
+    border-radius: var(--card-radius);
+    align-items: flex-start;
+  }
+
+  .hero-live-dot {
+    margin-top: 5px;
   }
 
   .metric-cell {

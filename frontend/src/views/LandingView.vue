@@ -312,6 +312,15 @@ onBeforeUnmount(() => {
 
           <div class="container hero-grid">
             <div>
+              <p class="hero-eyebrow">
+                <span class="hero-live-dot" aria-hidden="true"></span>
+                <span>
+                  Live Java/Spring Boot + OAuth2
+                  <span class="text-gradient-mcp">MCP Server</span> — OpenAI
+                  Marketplace
+                </span>
+              </p>
+
               <h1>
                 <span class="text-gradient-blue">Personal Knowledge</span>
                 Base<br /><span class="text-gradient-gemini"
