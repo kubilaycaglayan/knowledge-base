@@ -64,4 +64,41 @@ describe("vDialogFocus", () => {
     wrapper.unmount();
     expect(document.activeElement).not.toBe(trigger);
   });
+
+  it("prefers data-dialog-initial-focus and avoids scrolling a visible sticky trigger on close", async () => {
+    const trigger = document.createElement("button");
+    document.body.append(trigger);
+    vi.spyOn(trigger, "getBoundingClientRect").mockReturnValue({
+      top: 10,
+      bottom: 46,
+      left: 10,
+      right: 90,
+      width: 80,
+      height: 36,
+      x: 10,
+      y: 10,
+      toJSON: () => ({}),
+    });
+    trigger.focus();
+    const focusSpy = vi.spyOn(trigger, "focus");
+
+    const PreferredDialog = defineComponent({
+      setup: () => () =>
+        withDirectives(
+          h("div", { role: "dialog", tabindex: "-1" }, [
+            h("button", { class: "close" }, "Close"),
+            h("input", { class: "email", "data-dialog-initial-focus": "" }),
+          ]),
+          [[vDialogFocus]],
+        ),
+    });
+
+    const wrapper = mount(PreferredDialog, { attachTo: document.body });
+    await flush();
+    expect(document.activeElement).toBe(wrapper.get(".email").element);
+
+    wrapper.unmount();
+    expect(focusSpy).toHaveBeenCalledWith({ preventScroll: true });
+    trigger.remove();
+  });
 });

@@ -34,11 +34,28 @@ export const vDialogFocus: ObjectDirective<HTMLElement> = {
     element.addEventListener("keydown", trap);
     // Mounted hooks run before the whole parent tree is attached.
     queueMicrotask(() => {
-      if (element.isConnected) (controls()[0] || element).focus();
+      if (!element.isConnected) return;
+      const preferred = element.querySelector<HTMLElement>(
+        "[data-dialog-initial-focus]",
+      );
+      const initial =
+        preferred &&
+        !preferred.hasAttribute("disabled") &&
+        preferred.getClientRects().length
+          ? preferred
+          : controls()[0] || element;
+      initial.focus();
     });
     cleanup.set(element, () => {
       element.removeEventListener("keydown", trap);
-      if (previous?.isConnected) previous.focus();
+      if (!previous?.isConnected) return;
+      const rect = previous.getBoundingClientRect();
+      const inViewport =
+        rect.width > 0 &&
+        rect.height > 0 &&
+        rect.top >= 0 &&
+        rect.bottom <= window.innerHeight;
+      previous.focus(inViewport ? { preventScroll: true } : undefined);
     });
   },
   unmounted(element) {

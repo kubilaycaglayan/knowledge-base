@@ -6,7 +6,7 @@ let activeGoogleCallback: ((credential: string) => void) | null = null;
 </script>
 
 <script setup lang="ts">
-import { nextTick, onMounted, onUnmounted, ref, watch } from "vue";
+import { nextTick, onMounted, onUnmounted, ref, useId, watch } from "vue";
 import { api, EXPIRED_SESSION_NOTICE_KEY } from "../lib/api";
 import { isDarkTheme, theme } from "../lib/theme";
 import { useAuthStore } from "../stores/auth";
@@ -36,6 +36,10 @@ const props = withDefaults(defineProps<{ modal?: boolean }>(), {
 });
 const emit = defineEmits<{ authenticated: []; close: [] }>();
 const auth = useAuthStore();
+const idPrefix = useId();
+const emailId = `${idPrefix}-email`;
+const passwordId = `${idPrefix}-password`;
+const passwordConfirmationId = `${idPrefix}-password-confirmation`;
 const register = ref(false),
   email = ref(""),
   password = ref(""),
@@ -48,10 +52,24 @@ const register = ref(false),
   expiredSessionNotice = ref(
     sessionStorage.getItem(EXPIRED_SESSION_NOTICE_KEY) === "1",
   );
+const passwordConfirmationInput = ref<HTMLInputElement | null>(null);
+const isCoarsePointer =
+  typeof window !== "undefined" &&
+  Boolean(window.matchMedia?.("(pointer: coarse)").matches);
 const googleButton = ref<HTMLElement | null>(null);
 const googleClientId =
   (import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined)?.trim() || "";
 const googleConfigured = Boolean(googleClientId);
+
+watch([password, passwordConfirmation], () => {
+  if (passwordConfirmationError.value) passwordConfirmationError.value = "";
+});
+
+function toggleMode() {
+  register.value = !register.value;
+  error.value = "";
+  passwordConfirmationError.value = "";
+}
 
 async function acceptToken(result: { token: string }) {
   sessionStorage.removeItem(EXPIRED_SESSION_NOTICE_KEY);
@@ -63,11 +81,16 @@ async function acceptToken(result: { token: string }) {
 async function submit() {
   if (submitting.value) return;
   error.value = "";
+  const trimmedEmail = email.value.trim();
+  if (trimmedEmail !== email.value) email.value = trimmedEmail;
   passwordConfirmationError.value =
     register.value && passwordConfirmation.value !== password.value
       ? "Passwords do not match."
       : "";
-  if (passwordConfirmationError.value) return;
+  if (passwordConfirmationError.value) {
+    passwordConfirmationInput.value?.focus();
+    return;
+  }
   submitting.value = true;
   try {
     await acceptToken(
@@ -76,7 +99,7 @@ async function submit() {
         {
           method: "POST",
           body: JSON.stringify({
-            email: email.value,
+            email: trimmedEmail,
             password: password.value,
           }),
         },
@@ -189,20 +212,26 @@ onUnmounted(() => {
       Your unsaved changes may be lost. Sign in to continue.
     </p>
     <form :aria-busy="submitting" @submit.prevent="submit">
-      <label
-        >Email<input
+      <div class="auth-field">
+        <label :for="emailId">Email</label>
+        <input
+          :id="emailId"
           v-model="email"
           type="email"
           name="email"
           autocomplete="username"
           placeholder="you@example.com"
           :spellcheck="false"
+          :data-dialog-initial-focus="modal && !isCoarsePointer ? '' : undefined"
           required
-          aria-label="Email" /></label
-      ><label
-        >Password
+          aria-label="Email"
+        />
+      </div>
+      <div class="auth-field">
+        <label :for="passwordId">Password</label>
         <div class="password-control">
           <input
+            :id="passwordId"
             v-model="password"
             :type="passwordVisible ? 'text' : 'password'"
             name="password"
@@ -244,11 +273,15 @@ onUnmounted(() => {
               <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
               <circle cx="12" cy="12" r="2.5" />
             </svg>
-          </button></div></label
-      ><label v-if="register"
-        >Confirm password
+          </button>
+        </div>
+      </div>
+      <div v-if="register" class="auth-field">
+        <label :for="passwordConfirmationId">Confirm password</label>
         <div class="password-control">
           <input
+            :id="passwordConfirmationId"
+            ref="passwordConfirmationInput"
             v-model="passwordConfirmation"
             :type="passwordConfirmationVisible ? 'text' : 'password'"
             name="passwordConfirmation"
@@ -304,8 +337,9 @@ onUnmounted(() => {
           class="field-error"
           role="alert"
           >{{ passwordConfirmationError }}</span
-        ></label
-      ><button class="primary auth-submit" type="submit" :disabled="submitting">
+        >
+      </div>
+      <button class="primary auth-submit" type="submit" :disabled="submitting">
         <span v-if="submitting" class="auth-spinner" aria-hidden="true"></span>
         {{ register ? "Create account" : "Sign in" }}
       </button>
@@ -331,7 +365,7 @@ onUnmounted(() => {
     <button
       class="text-button auth-mode-toggle"
       type="button"
-      @click="register = !register"
+      @click="toggleMode"
     >
       {{
         register
@@ -398,9 +432,17 @@ onUnmounted(() => {
   gap: 12px;
 }
 
-.auth.auth-modal label {
+.auth-field {
   display: grid;
+  gap: 6px;
+}
+
+.auth.auth-modal .auth-field {
   gap: 4px;
+}
+
+.auth.auth-modal label {
+  display: block;
   font-size: 12px;
   font-weight: 600;
   color: var(--workspace-text);
@@ -458,9 +500,27 @@ onUnmounted(() => {
   background: var(--workspace-border);
 }
 
+.google-button-host {
+  min-height: 44px;
+}
+
+/* Google Identity Services sizes the live iframe before clearing its
+   fallback div (~30 ms overlap). Stacking both in one grid cell keeps
+   the host height constant so the centered dialog never jumps mid-swap. */
+.google-button-host :deep(> div) {
+  display: grid;
+  align-items: center;
+  justify-items: center;
+}
+
+.google-button-host :deep(> div > *) {
+  grid-area: 1 / 1;
+}
+
 .auth.auth-modal .google-button-host {
   width: 100%;
   display: flex;
+  align-items: center;
   justify-content: center;
 }
 
