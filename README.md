@@ -109,9 +109,8 @@ flowchart LR
 
 ## Security & Engineering Highlights
 
-- **Scoped OAuth 2.0 MCP Surface (`POST /mcp`):** 12 read-only Streamable HTTP tools gated by 9 granular `kb:*:read` scopes, PKCE, explicit consent (`/connect/openai/consent`), 15-min RSA-signed JWTs bound to `/mcp`, and 30-day rotating refresh tokens where replay revokes the grant. Discovery runs on `/.well-known/*` with zero secrets in the plugin ZIP; manual SHA-256 tokens also support Codex CLI and Claude ([docs/mcp.md](docs/mcp.md)).
+- **Scoped OAuth 2.0 MCP Surface (`POST /mcp`):** 12 read-only Streamable HTTP tools gated by 9 scopes, PKCE, explicit consent (`/connect/openai/consent`), 15-min RSA-signed JWTs bound to `/mcp`, and 30-day rotating refresh tokens where replay revokes the grant ([docs/mcp.md](docs/mcp.md)).
 - **Production Hardening:** Fixed Spring JDBC comma-delimited scope parsing (`6a3ea71c`, `15a27015`), enforced least-privilege scope intersection on reduced-scope refreshed tokens (`5de2ba8e`), invalidated JDBC OAuth sessions/cookies on sign-out (`cfa21a37`), split consent cancellation into a scope-free form (`b732ed00`), and ordered `WWW-Authenticate` challenges ahead of media-type checks (`c3a94496`) with trusted HTTPS proxy forwarding (`8b547ed1`).
-- **Tenant Isolation & Verification:** Per-user UUID ownership is enforced across JPA/JDBC queries and service validation (`SecurityHardeningIntegrationTest`, `CrossUserIsolationIntegrationTest`), PostgreSQL stays private on the Compose network, and disposable full-stack smoke suites (`./scripts/run-smoke-tests.sh`) verify domain APIs, OpenAPI/route drift, timer WebSockets, and OAuth PKCE/refresh-replay flows before release.
 
 <details>
 <summary><strong>View all 12 registered MCP tools &amp; OAuth scopes</strong></summary>
