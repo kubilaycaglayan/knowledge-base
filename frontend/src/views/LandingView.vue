@@ -394,13 +394,13 @@ onBeforeUnmount(() => {
               <h2>
                 From
                 <span class="text-gradient-blue">Quick MCP Queries</span> to
-                Multi-Month
+                Visualized
                 <span class="text-gradient-gemini">Gemini Analysis</span>
               </h2>
               <p class="section-desc">
-                Structured sessions, daily logs, notes, and Kanban boards let
+                Structured personal data let
                 Gemini synthesize multi-month project timelines — and let any
-                connected AI answer questions in real time.
+                connected AI answer questions about huge personal database in real time.
               </p>
             </div>
 
