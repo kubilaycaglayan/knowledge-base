@@ -517,6 +517,13 @@ onUnmounted(() => {
   grid-area: 1 / 1;
 }
 
+/* GIS renders its temporary fallback button in Arial before the cross-origin
+   iframe swaps in Google Sans (~300 ms later). Keep the button frame and "G"
+   icon steady while hiding the fallback label so the font never snaps. */
+.google-button-host :deep(> div > div span) {
+  opacity: 0;
+}
+
 .auth.auth-modal .google-button-host {
   width: 100%;
   display: flex;
