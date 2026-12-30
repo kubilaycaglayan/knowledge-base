@@ -14,10 +14,10 @@ commit="$(git rev-parse HEAD)"
 port="${TIMER_E2E_PROXY_PORT:-26290}"
 cors_origin="${CORS_ORIGINS:-http://localhost:5177}"
 artifact_dir="${TIMER_E2E_ARTIFACT_DIR:-$PWD/harden-tests/local-artifacts/timer-ws-$(date +%s%N)}"
-compose=(docker compose -p "$project" -f docker-compose.yml -f docker-compose.smoke.yml)
+compose=(docker compose -p "$project" -f compose/docker-compose.yml -f compose/docker-compose.smoke.yml)
 if [[ "${GITHUB_ACTIONS:-}" == "true" ]]; then
   export SMOKE_BUILD_CACHE_SCOPE=timer-e2e
-  compose+=(-f docker-compose.smoke-gha-cache.yml)
+  compose+=(-f compose/docker-compose.smoke-gha-cache.yml)
 fi
 cleanup() {
   local exit_status=$?

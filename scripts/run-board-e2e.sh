@@ -10,10 +10,10 @@ email="board-e2e-$(date +%s%N)@example.com"
 # Uncommon, unassigned host port, distinct from the smoke stack's 26080 so both
 # disposable stacks can run at the same time without colliding.
 port="${BOARD_E2E_PROXY_PORT:-26180}"
-compose=(docker compose -p "$project" -f docker-compose.yml -f docker-compose.smoke.yml)
+compose=(docker compose -p "$project" -f compose/docker-compose.yml -f compose/docker-compose.smoke.yml)
 if [[ "${GITHUB_ACTIONS:-}" == "true" ]]; then
   export SMOKE_BUILD_CACHE_SCOPE=board-e2e
-  compose+=(-f docker-compose.smoke-gha-cache.yml)
+  compose+=(-f compose/docker-compose.smoke-gha-cache.yml)
 fi
 cleanup() { "${compose[@]}" down --volumes --remove-orphans >/dev/null 2>&1 || true; }
 trap cleanup EXIT

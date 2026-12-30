@@ -191,7 +191,7 @@ main() {
   # tree; the full-stack smoke starts a stack with both the local and the
   # production (Cloudflare) proxy configs, and the browser suites run against
   # that same stack before it is removed.
-  test_compose=(docker compose -f docker-compose.yml -f docker-compose.smoke.yml)
+  test_compose=(docker compose -f compose/docker-compose.yml -f compose/docker-compose.smoke.yml)
   stack_project="knowledge-base-full-smoke-$$"
   stack_proxy_port=26080
   stack_cloudflare_port=26090

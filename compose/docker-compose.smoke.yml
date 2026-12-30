@@ -35,6 +35,6 @@ services:
   proxy-cloudflare:
     image: caddy:2-alpine
     volumes:
-      - ./deployment/Caddyfile.cloudflare:/etc/caddy/Caddyfile:ro
+      - ../deployment/Caddyfile.cloudflare:/etc/caddy/Caddyfile:ro
     ports: ["127.0.0.1:${PROXY_CLOUDFLARE_PORT:-26090}:80"]
     depends_on: [web, api]

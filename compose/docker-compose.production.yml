@@ -30,9 +30,9 @@ services:
       BACKUP_DB_CONFIRM: ${BACKUP_DB_CONFIRM:-}
       BACKUP_DB_STATUS_FILE: /backups/backup-db-status.env
     volumes:
-      - ./backups:/backups
-      - ./deployment/backup-loop.sh:/usr/local/bin/knowledge-base-backup-loop:ro
-      - ./deployment/backup-db-refresh.sh:/usr/local/bin/knowledge-base-backup-db-refresh:ro
+      - ../backups:/backups
+      - ../deployment/backup-loop.sh:/usr/local/bin/knowledge-base-backup-loop:ro
+      - ../deployment/backup-db-refresh.sh:/usr/local/bin/knowledge-base-backup-db-refresh:ro
     entrypoint: ["/usr/local/bin/knowledge-base-backup-loop"]
     depends_on:
       db:

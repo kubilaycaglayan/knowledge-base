@@ -228,8 +228,8 @@ it("sets a password for a Google-only account and enables password sign-in", asy
     const repoRoot = dirname(dirname(fileURLToPath(import.meta.url)));
     const databaseResult = execFileSync("docker", [
       "compose", "-p", process.env.COMPOSE_PROJECT_NAME,
-      "-f", join(repoRoot, "docker-compose.yml"),
-      "-f", join(repoRoot, "docker-compose.smoke.yml"),
+      "-f", join(repoRoot, "compose/docker-compose.yml"),
+      "-f", join(repoRoot, "compose/docker-compose.smoke.yml"),
       "exec", "-T", "db", "psql", "-U", process.env.REPORTS_SETTINGS_E2E_DB_USER,
       "-d", process.env.REPORTS_SETTINGS_E2E_DB_NAME, "-c", sql,
     ], { encoding: "utf8" });

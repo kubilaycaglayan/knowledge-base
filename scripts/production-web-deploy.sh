@@ -20,7 +20,7 @@ export COMPOSE_PROJECT_NAME="knowledge-base-production"
 export DB_PROD_PORT="${DB_PROD_PORT:-15433}"
 export API_PROD_PORT="${API_PROD_PORT:-18082}"
 export PROXY_PROD_PORT="${PROXY_PROD_PORT:-19080}"
-compose_args=(--project-name knowledge-base-production -f docker-compose.yml -f docker-compose.production.yml -f docker-compose.cloudflare.yml)
+compose_args=(--project-name knowledge-base-production -f compose/docker-compose.yml -f compose/docker-compose.production.yml -f compose/docker-compose.cloudflare.yml)
 
 # Tag images with the commit they were built from, so the running containers
 # name their build and earlier builds stay available. Uncommitted changes get a

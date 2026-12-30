@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 
 const read = (file) => readFileSync(file, "utf8");
 const application = read("backend/src/main/resources/application.yml");
-const compose = read("docker-compose.yml");
+const compose = read("compose/docker-compose.yml");
 const proxy = read("deployment/Caddyfile");
 const productionProxy = read("deployment/Caddyfile.cloudflare");
 const popup = read("chrome-extension/popup.js");
@@ -16,10 +16,10 @@ const deployProduction = read("scripts/production-web-deploy.sh");
 const deployProductionNoCache = read(
   "scripts/production-web-deploy-no-cache.sh",
 );
-const developmentCompose = read("docker-compose.dev.yml");
-const productionCompose = read("docker-compose.production.yml");
-const iosDevelopmentCompose = read("docker-compose.ios-dev.yml");
-const smokeCompose = read("docker-compose.smoke.yml");
+const developmentCompose = read("compose/docker-compose.dev.yml");
+const productionCompose = read("compose/docker-compose.production.yml");
+const iosDevelopmentCompose = read("compose/docker-compose.ios-dev.yml");
+const smokeCompose = read("compose/docker-compose.smoke.yml");
 const smokeTests = read("scripts/run-smoke-tests.sh");
 const verifyWorkflow = read(".github/workflows/verify.yml");
 const verifyTimerWebSocket = read("scripts/verify-production-timer-websocket.sh");
@@ -144,7 +144,7 @@ const checks = [
   ],
   [
     startDevelopment.includes("IOS_LAN_API:-0") &&
-      startDevelopment.includes("docker-compose.ios-dev.yml"),
+      startDevelopment.includes("compose/docker-compose.ios-dev.yml"),
     "iPhone LAN API exposure is opt-in during development startup",
   ],
   [
@@ -152,7 +152,7 @@ const checks = [
       developmentCompose.includes(
         '127.0.0.1:${EXTENSION_DEV_PORT:-23127}:23127',
       ) &&
-      developmentCompose.includes("./chrome-extension/.output:/app/.output") &&
+      developmentCompose.includes("../chrome-extension/.output:/app/.output") &&
       developmentCompose.includes("restart: unless-stopped") &&
       startDevelopment.includes("up -d --force-recreate api web extension proxy"),
     "extension development server is Compose-managed with a stable port, output mount, and restart policy",
@@ -231,7 +231,7 @@ const checks = [
     `${name} routes MCP requests to the API`,
   ]),
   [
-    /proxy-cloudflare:[\s\S]*\.\/deployment\/Caddyfile\.cloudflare:\/etc\/caddy\/Caddyfile/.test(
+    /proxy-cloudflare:[\s\S]*\.\.\/deployment\/Caddyfile\.cloudflare:\/etc\/caddy\/Caddyfile/.test(
       smokeCompose,
     ) && smokeTests.includes("services+=(web proxy proxy-cloudflare)"),
     "full-stack smoke runs the production Cloudflare proxy config",

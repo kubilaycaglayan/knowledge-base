@@ -38,16 +38,16 @@ if [[ "${SMOKE_FULL_STACK:-0}" == "1" ]]; then
   export PROXY_DEV_PORT PROXY_HTTP_PORT PROXY_HTTPS_PORT PROXY_CLOUDFLARE_PORT
 fi
 
-compose_files=(-f docker-compose.yml -f docker-compose.smoke.yml)
+compose_files=(-f compose/docker-compose.yml -f compose/docker-compose.smoke.yml)
 if [[ "${GITHUB_ACTIONS:-}" == "true" ]]; then
   export SMOKE_BUILD_CACHE_SCOPE=smoke
-  compose_files+=(-f docker-compose.smoke-gha-cache.yml)
+  compose_files+=(-f compose/docker-compose.smoke-gha-cache.yml)
 elif [[ -n "${SMOKE_BUILD_CACHE_DIR:-}" ]]; then
   SMOKE_BUILD_CACHE_DIR="$(realpath -m "$SMOKE_BUILD_CACHE_DIR")"
   export SMOKE_BUILD_CACHE_DIR
-  compose_files+=(-f docker-compose.smoke-local-cache.yml)
-  [[ -f "$SMOKE_BUILD_CACHE_DIR/api/index.json" ]] && compose_files+=(-f docker-compose.smoke-local-api-cache-from.yml)
-  [[ -f "$SMOKE_BUILD_CACHE_DIR/web/index.json" ]] && compose_files+=(-f docker-compose.smoke-local-web-cache-from.yml)
+  compose_files+=(-f compose/docker-compose.smoke-local-cache.yml)
+  [[ -f "$SMOKE_BUILD_CACHE_DIR/api/index.json" ]] && compose_files+=(-f compose/docker-compose.smoke-local-api-cache-from.yml)
+  [[ -f "$SMOKE_BUILD_CACHE_DIR/web/index.json" ]] && compose_files+=(-f compose/docker-compose.smoke-local-web-cache-from.yml)
 fi
 compose() { docker compose "${compose_files[@]}" "$@"; }
 

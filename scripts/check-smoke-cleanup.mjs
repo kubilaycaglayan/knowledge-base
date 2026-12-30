@@ -11,7 +11,7 @@ const required = [
     '[[ "$COMPOSE_PROJECT_NAME" != *smoke* ]]',
     "rejection of a non-smoke Compose project name",
   ],
-  ["-f docker-compose.smoke.yml", "smoke-only port isolation overlay"],
+  ["-f compose/docker-compose.smoke.yml", "smoke-only port isolation overlay"],
   [
     "compose down --volumes --remove-orphans --rmi local",
     "scoped Compose containers, volumes, and local images cleanup",
@@ -38,19 +38,19 @@ const required = [
   ],
   ["PROXY_HTTPS_PORT:=26443", "isolated full-stack HTTPS proxy port"],
   [
-    "docker-compose.smoke-gha-cache.yml",
+    "compose/docker-compose.smoke-gha-cache.yml",
     "GitHub Actions BuildKit cache overlay",
   ],
   [
-    "docker-compose.smoke-local-cache.yml",
+    "compose/docker-compose.smoke-local-cache.yml",
     "optional local BuildKit cache overlay",
   ],
   [
-    "docker-compose.smoke-local-api-cache-from.yml",
+    "compose/docker-compose.smoke-local-api-cache-from.yml",
     "warm API BuildKit cache overlay",
   ],
   [
-    "docker-compose.smoke-local-web-cache-from.yml",
+    "compose/docker-compose.smoke-local-web-cache-from.yml",
     "warm web BuildKit cache overlay",
   ],
   ['rm -rf "$backup_dir"', "temporary backup directory cleanup"],
