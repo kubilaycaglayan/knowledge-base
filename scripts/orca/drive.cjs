@@ -10,6 +10,8 @@ const doc = (...lines) => JSON.stringify({ type: "doc", content: lines.map((text
   const registered = await fetch(`${baseUrl}/api/v1/auth/register`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email, password }) });
   if (!registered.ok) throw new Error(`register -> ${registered.status}`);
   await page.goto(`${baseUrl}/`);
+  await page.getByRole("banner").getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.getByRole("dialog").getByRole("heading", { name: /Sign in/ }).waitFor();
   await page.getByRole("textbox", { name: "Email" }).fill(email);
   await page.getByRole("textbox", { name: "Password", exact: true }).fill(password);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();

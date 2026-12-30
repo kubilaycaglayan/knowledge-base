@@ -365,7 +365,7 @@ async function runScenario(mode, state) {
         if (path === "/auth") {
           await page.evaluate(() => localStorage.removeItem("know_token"));
           await page.goto("http://127.0.0.1:5191/");
-          await page.locator(".auth").waitFor();
+          await page.locator(".landing-root").waitFor();
         } else await page.goto(`http://127.0.0.1:5191${path}`);
         if (path !== "/" && path !== "/sessions" && path !== "/auth")
           await page.locator(path === "/labels" ? "#label-list-title" : "main h1").waitFor();
@@ -509,13 +509,21 @@ async function runScenario(mode, state) {
             await page.keyboard.press("Escape");
           }
           if (path === "/auth") {
-            await page.locator(".primary").hover();
+            await page
+              .getByRole("banner")
+              .getByRole("button", { name: "Sign in", exact: true })
+              .click();
+            await page.locator(".auth").waitFor();
+            await check(page, `${mode}-auth-modal-390`);
+            await page.setViewportSize({ width: 1440, height: 1050 });
+            await check(page, `${mode}-auth-modal-1440`);
+            await page.setViewportSize({ width: 390, height: 844 });
+            await page.locator(".auth .primary").hover();
             await check(page, `${mode}-control-hover`);
-            await page.locator("body").click({ position: { x: 1, y: 1 } });
-            await page.keyboard.press("Tab");
             await page.keyboard.press("Tab");
             assert.equal(await page.locator(":focus-visible").count(), 1);
             await check(page, `${mode}-keyboard-focus`);
+            await page.keyboard.press("Escape");
           }
         }
       }
@@ -588,10 +596,10 @@ try {
   assert.equal(await page.locator("html").getAttribute("data-theme"), "dark");
   await page.locator("button.theme-toggle").click();
   await page.reload();
-  assert.equal(await page.locator("html").getAttribute("data-theme"), "dark");
+  assert.equal(await page.locator("html").getAttribute("data-theme"), "light");
   await page.locator("button.theme-toggle").click();
   await page.reload();
-  assert.equal(await page.locator("html").getAttribute("data-theme"), "light");
+  assert.equal(await page.locator("html").getAttribute("data-theme"), "dark");
   await page.keyboard.press("Tab");
   assert(
     await page

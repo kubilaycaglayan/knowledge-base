@@ -34,6 +34,10 @@ try {
     });
     const page = await context.newPage();
     await page.goto("http://127.0.0.1:5192/");
+    await page
+      .getByRole("banner")
+      .getByRole("button", { name: "Sign in", exact: true })
+      .click();
     await page.getByRole("heading", { name: "Sign in" }).waitFor();
     for (const width of [320, 390, 430, 1440, 2560]) {
       await page.setViewportSize({ width, height: 932 });

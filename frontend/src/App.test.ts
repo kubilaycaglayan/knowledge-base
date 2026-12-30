@@ -21,10 +21,11 @@ const stubs = {
   RouterView: { template: "<div data-test=router-view />" },
   FloatingTimeTracker: { template: "<aside data-test= floating-tracker />" },
   AppSnackbar: { template: "<div data-test=app-snackbar />" },
-  AuthView: {
+  LandingView: {
+    props: ["initialSignInOpen"],
     emits: ["authenticated"],
     template:
-      '<button data-test="authenticate" @click="$emit(\'authenticated\')">Authenticate</button>',
+      '<div class="landing-stub" data-test="landing" :data-sign-in-open="String(Boolean(initialSignInOpen))"><a class="dashboard-skip" href="#main-content">Skip to content</a><main id="main-content" tabindex="-1"><button data-test="authenticate" @click="$emit(\'authenticated\')">Authenticate</button></main></div>',
   },
 };
 
@@ -33,6 +34,7 @@ describe("App", () => {
 
   beforeEach(() => {
     localStorage.clear();
+    sessionStorage.clear();
     globalThis.WebSocket = undefined as unknown as typeof WebSocket;
     setActivePinia(createPinia());
   });
@@ -41,28 +43,46 @@ describe("App", () => {
     globalThis.WebSocket = nativeWebSocket;
   });
 
-  it("shows authentication before a token exists", () => {
+  it("shows the landing page before a token exists", async () => {
     const wrapper = mount(App, { global: { stubs } });
+    await Promise.resolve();
 
-    expect(wrapper.find('[data-test="authenticate"]').exists()).toBe(true);
+    expect(wrapper.find('[data-test="landing"]').exists()).toBe(true);
+    expect(wrapper.get('[data-test="landing"]').attributes("data-sign-in-open")).toBe("false");
     expect(wrapper.find('[data-test="floating-tracker"]').exists()).toBe(false);
     expect(wrapper.find("nav").exists()).toBe(false);
-    expect(wrapper.find("button.ghost:not(.theme-toggle)").exists()).toBe(
-      false,
-    );
     expect(wrapper.find(".settings-link").exists()).toBe(false);
-    expect(wrapper.find(".theme-toggle svg").exists()).toBe(true);
+    expect(document.title).toBe("Knowledge Base");
   });
 
-  it("lets logged-out users change the theme from the shell", async () => {
-    const wrapper = mount(App, { global: { stubs } });
+  it("auto-opens sign-in on protected routes, redirects, and expired sessions", () => {
+    const deepLink = mount(App, {
+      global: {
+        stubs,
+        provide: { [routeLocationKey as symbol]: { path: "/reports", query: {} } },
+      },
+    });
+    expect(deepLink.get('[data-test="landing"]').attributes("data-sign-in-open")).toBe("true");
+    deepLink.unmount();
 
-    await wrapper.get(".theme-toggle").trigger("click");
+    const redirect = mount(App, {
+      global: {
+        stubs,
+        provide: { [routeLocationKey as symbol]: { path: "/", query: { redirect: "/settings" } } },
+      },
+    });
+    expect(redirect.get('[data-test="landing"]').attributes("data-sign-in-open")).toBe("true");
+    redirect.unmount();
 
-    expect(localStorage.getItem("knowledge-base-theme")).not.toBeNull();
-    expect(wrapper.get(".theme-toggle").attributes("aria-label")).toContain(
-      "Switch to",
-    );
+    sessionStorage.setItem("know_expired_session_notice", "1");
+    const expired = mount(App, {
+      global: {
+        stubs,
+        provide: { [routeLocationKey as symbol]: { path: "/", query: {} } },
+      },
+    });
+    expect(expired.get('[data-test="landing"]').attributes("data-sign-in-open")).toBe("true");
+    expired.unmount();
   });
 
   it("shows the authenticated navigation and signs out", async () => {
@@ -106,7 +126,8 @@ describe("App", () => {
 
     expect(localStorage.getItem("know_token")).toBeNull();
     expect(wrapper.find("nav").exists()).toBe(false);
-    expect(wrapper.find('[data-test="authenticate"]').exists()).toBe(true);
+    expect(wrapper.find('[data-test="landing"]').exists()).toBe(true);
+    expect(wrapper.get('[data-test="landing"]').attributes("data-sign-in-open")).toBe("false");
     fetchSpy.mockRestore();
   });
 

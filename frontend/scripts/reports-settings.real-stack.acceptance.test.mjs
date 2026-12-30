@@ -4,6 +4,7 @@ import { mkdir, readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
+import { openSignInModal } from "./auth-helpers.mjs";
 import { after, before, it } from "node:test";
 
 const baseUrl = process.env.REPORTS_SETTINGS_E2E_BASE_URL;
@@ -23,6 +24,7 @@ before(async () => {
   context.setDefaultTimeout(10000);
   page = await context.newPage();
   await page.goto(`${baseUrl}/`, { waitUntil: "domcontentloaded", timeout: 30000 });
+  await openSignInModal(page);
   await page.getByRole("button", { name: /New here\? Create an account/ }).click();
   await page.getByRole("textbox", { name: "Email" }).fill(email);
   await page.getByRole("textbox", { name: "Password", exact: true }).fill(password);
@@ -54,7 +56,8 @@ it("keeps protected Reports hidden while signed out and handles sign-in return r
 
     for (const redirect of ["https://outside.example/path", "//outside.example/path"]) {
       await signedOut.getByRole("button", { name: "Sign out", exact: true }).click();
-      await signedOut.getByRole("heading", { name: "Sign in" }).waitFor();
+      await signedOut.getByRole("alertdialog").getByRole("button", { name: "Sign out", exact: true }).click();
+      await signedOut.locator(".landing-root").waitFor();
       await signedOut.goto(`${baseUrl}/reports?redirect=${encodeURIComponent(redirect)}`, { waitUntil: "domcontentloaded" });
       await signedOut.getByRole("heading", { name: "Sign in" }).waitFor();
       await signIn();
@@ -210,6 +213,7 @@ it("sets a password for a Google-only account and enables password sign-in", asy
   try {
     const setupPage = await setupContext.newPage();
     await setupPage.goto(`${baseUrl}/`, { waitUntil: "domcontentloaded", timeout: 30000 });
+    await openSignInModal(setupPage);
     await setupPage.getByRole("button", { name: /New here\? Create an account/ }).click();
     const setupEmail = `reports-password-setup-${Date.now()}@example.com`;
     await setupPage.getByRole("textbox", { name: "Email" }).fill(setupEmail);
@@ -251,7 +255,9 @@ it("sets a password for a Google-only account and enables password sign-in", asy
     assert.equal((await api("/auth/me", "GET", undefined, setupPage)).data.hasGoogle, true);
 
     await setupPage.getByRole("button", { name: "Sign out", exact: true }).click();
-    await setupPage.getByRole("heading", { name: "Sign in", exact: true }).waitFor();
+    await setupPage.getByRole("alertdialog").getByRole("button", { name: "Sign out", exact: true }).click();
+    await setupPage.locator(".landing-root").waitFor();
+    await openSignInModal(setupPage);
     await setupPage.getByRole("textbox", { name: "Email", exact: true }).fill(setupEmail);
     await setupPage.getByRole("textbox", { name: "Password", exact: true }).fill(newPassword);
     const signedIn = setupPage.waitForResponse((response) => new URL(response.url()).pathname === "/api/v1/auth/login" && response.request().method() === "POST");
@@ -831,7 +837,9 @@ it("recovers from invalid password changes and signs the disposable account in w
   assert.equal((await api("/auth/me")).data.hasPassword, true);
 
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
-  await page.getByRole("heading", { name: "Sign in", exact: true }).waitFor();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Sign out", exact: true }).click();
+  await page.locator(".landing-root").waitFor();
+  await openSignInModal(page);
   const signIn = async (candidate) => {
     await page.getByRole("textbox", { name: "Email", exact: true }).fill(email);
     await page.getByRole("textbox", { name: "Password", exact: true }).fill(candidate);
@@ -841,7 +849,7 @@ it("recovers from invalid password changes and signs the disposable account in w
   };
   assert.ok((await signIn(oldPassword)).status() >= 400);
   await page.getByRole("alert").waitFor();
-  assert.equal(await page.getByRole("heading", { name: "Sign in", exact: true }).count(), 1);
+  assert.equal(await page.getByRole("heading", { name: /Sign in/ }).count(), 1);
   assert.equal((await signIn(newPassword)).status(), 200);
   await page.getByRole("button", { name: "Sign out", exact: true }).waitFor();
   await page.goto(`${baseUrl}/settings`);
@@ -858,6 +866,7 @@ it("exports a usable owner-only CSV, preserves Unicode and CSV-special content, 
   try {
     const otherPage = await otherContext.newPage();
     await otherPage.goto(`${baseUrl}/`);
+    await openSignInModal(otherPage);
     await otherPage.getByRole("button", { name: /New here\? Create an account/ }).click();
     await otherPage.getByRole("textbox", { name: "Email" }).fill(`reports-export-other-${Date.now()}@example.com`);
     await otherPage.getByRole("textbox", { name: "Password", exact: true }).fill(password);

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
+import { openSignInModal } from "./auth-helpers.mjs";
 import { after, before, it } from "node:test";
 
 const baseUrl = process.env.NOTES_E2E_BASE_URL;
@@ -30,6 +31,7 @@ before(async () => {
   context.setDefaultTimeout(10000);
   page = await context.newPage();
   await page.goto(`${baseUrl}/`, { waitUntil: "domcontentloaded", timeout: 30000 });
+  await openSignInModal(page);
   await page.getByRole("button", { name: /New here\? Create an account/ }).click();
   await page.getByRole("textbox", { name: "Email" }).fill(email);
   await page.getByRole("textbox", { name: "Password", exact: true }).fill(password);
@@ -620,6 +622,7 @@ it("rejects foreign note reads and keeps missing or foreign deep links private",
   const otherPage = await otherContext.newPage();
   otherPage.setDefaultTimeout(10000);
   await otherPage.goto(`${baseUrl}/`, { waitUntil: "domcontentloaded", timeout: 30000 });
+  await openSignInModal(otherPage);
   await otherPage.getByRole("button", { name: /New here\? Create an account/ }).click();
   await otherPage.getByRole("textbox", { name: "Email" }).fill(`notes-owner-check-${Date.now()}@example.com`);
   await otherPage.getByRole("textbox", { name: "Password", exact: true }).fill(password);

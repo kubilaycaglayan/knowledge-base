@@ -49,12 +49,12 @@ services:
     mem_limit: 768m
     image: node:22-alpine
     working_dir: /app
-    command: sh -c "npm ci && npm run dev -- --host 0.0.0.0 --port 43127"
+    command: sh -c "npm ci && npm run dev -- --host 0.0.0.0 --port 23127"
     environment:
       KNOW_API_BASE: ${KNOW_API_BASE:-}
       CHROME_EXTENSION_KEY: ${CHROME_EXTENSION_KEY:-}
       WXT_USE_POLLING: "1"
-    ports: !override ["127.0.0.1:${EXTENSION_DEV_PORT:-43127}:43127"]
+    ports: !override ["127.0.0.1:${EXTENSION_DEV_PORT:-23127}:23127"]
     volumes:
       - ./chrome-extension:/app
       - extension-node-modules:/app/node_modules

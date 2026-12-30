@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { after, before, beforeEach, describe, it as nodeIt } from "node:test";
 import { chromium, webkit } from "playwright";
+import { openSignInModal } from "./auth-helpers.mjs";
 import AxeBuilder from "@axe-core/playwright";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -83,6 +84,7 @@ before(async () => {
   page.on("console", (message) => { if (message.type() === "error" || message.type() === "warning") consoleLog.push(`${message.type()}: ${message.text()}`); });
   page.on("pageerror", (pageError) => consoleLog.push(`pageerror: ${pageError.message}`));
   await page.goto(`${baseUrl}/`);
+  await openSignInModal(page);
   await page.getByRole("button", { name: /New here\? Create an account/ }).click();
   await page.getByRole("textbox", { name: "Email" }).fill(email);
   await page.getByRole("textbox", { name: "Password", exact: true }).fill(password);

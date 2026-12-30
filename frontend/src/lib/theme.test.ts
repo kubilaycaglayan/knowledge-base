@@ -1,5 +1,5 @@
 import bootstrap from "../../public/theme.js?raw";
-import { applyTheme, isDarkTheme, theme, themePreference, toggleTheme } from "./theme";
+import { applyTheme, isDarkTheme, theme, themePreference, toggleLightDarkTheme, toggleTheme } from "./theme";
 
 function runBootstrap(context: {
   document: unknown;
@@ -29,6 +29,22 @@ describe("application theme", () => {
     toggleTheme();
     expect(themePreference.value).toBe("auto");
     expect(localStorage.getItem("knowledge-base-theme")).toBe("auto");
+  });
+  it("flips light and dark immediately on the landing toggle", () => {
+    applyTheme("dark");
+    toggleLightDarkTheme();
+    expect(theme.value).toBe("light");
+    expect(themePreference.value).toBe("light");
+    expect(localStorage.getItem("knowledge-base-theme")).toBe("light");
+
+    toggleLightDarkTheme();
+    expect(theme.value).toBe("dark");
+    expect(themePreference.value).toBe("dark");
+    expect(localStorage.getItem("knowledge-base-theme")).toBe("dark");
+
+    applyTheme("tokyo-neon");
+    toggleLightDarkTheme();
+    expect(theme.value).toBe("light");
   });
   it.each([
     [null, true, "dark"],

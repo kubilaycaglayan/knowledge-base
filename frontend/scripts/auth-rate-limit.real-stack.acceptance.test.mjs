@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 import { chromium } from "playwright";
+import { openSignInModal } from "./auth-helpers.mjs";
 
 const baseUrl = process.env.AUTH_RATE_LIMIT_E2E_BASE_URL;
 if (!baseUrl) throw new Error("AUTH_RATE_LIMIT_E2E_BASE_URL is required");
@@ -56,6 +57,7 @@ describe(`authentication rate-limit feedback (${mobileProfile ? "mobile-size Chr
     try {
       const page = await context.newPage();
       await page.goto(baseUrl);
+      await openSignInModal(page);
       await page.getByRole("heading", { name: "Sign in" }).waitFor();
       await page.getByRole("textbox", { name: "Email" }).fill(knownEmail);
       await page.getByRole("textbox", { name: "Password" }).fill("wrong-password");

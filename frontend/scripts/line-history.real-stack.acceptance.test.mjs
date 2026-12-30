@@ -3,6 +3,7 @@ import { mkdirSync, readFileSync } from "node:fs";
 import vm from "node:vm";
 import { after, before, describe, it as nodeIt } from "node:test";
 import { chromium, webkit } from "playwright";
+import { openSignInModal } from "./auth-helpers.mjs";
 import AxeBuilder from "@axe-core/playwright";
 import { resolve } from "node:path";
 import { browserFailureArtifacts } from "./browser-failure-artifacts.mjs";
@@ -90,6 +91,7 @@ const iso = (value) => new Date(value).toISOString();
 
 async function signIn(target) {
   await target.goto(`${baseUrl}/`);
+  await openSignInModal(target);
   await target.getByRole("textbox", { name: "Email" }).fill(email);
   await target.getByRole("textbox", { name: "Password", exact: true }).fill(password);
   await target.getByRole("button", { name: "Sign in", exact: true }).click();
@@ -185,6 +187,7 @@ before(async () => {
   browser = await browserType.launch({ executablePath: process.env.BROWSER_PATH || undefined, headless: true });
   page = await newPage();
   await page.goto(`${baseUrl}/`);
+  await openSignInModal(page);
   await page.getByRole("button", { name: /New here\? Create an account/ }).click();
   await page.getByRole("textbox", { name: "Email" }).fill(email);
   await page.getByRole("textbox", { name: "Password", exact: true }).fill(password);
