@@ -1,5 +1,6 @@
 import { mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
+import { routeLocationKey, routerKey } from "vue-router";
 import LandingView from "./LandingView.vue";
 import { applyTheme, theme } from "../lib/theme";
 
@@ -16,7 +17,7 @@ describe("LandingView", () => {
 
     expect(wrapper.get("header .brand").text()).toBe("knowledgebase");
     expect(wrapper.get("h1").text()).toContain("Personal Knowledge Base");
-    expect(wrapper.get("h1").text()).toContain("Connect to Any AI");
+    expect(wrapper.get("h1").text()).toContain("Any AI");
     expect(wrapper.find('[role="dialog"]').exists()).toBe(false);
     expect(wrapper.get(".landing-page").attributes("inert")).toBeUndefined();
     wrapper.unmount();
@@ -71,6 +72,8 @@ describe("LandingView", () => {
       .trigger("click");
     const lightbox = wrapper.get('[role="dialog"][aria-label="Enlarged preview"]');
     expect(lightbox.get("img").attributes("src")).toContain("dark");
+    expect(lightbox.get("img").attributes("width")).toBe("3360");
+    expect(lightbox.get("img").attributes("height")).toBe("1580");
 
     await wrapper
       .get('button[aria-label="Close enlarged preview"]')
@@ -80,6 +83,31 @@ describe("LandingView", () => {
     await wrapper.get("button.theme-toggle").trigger("click");
     expect(theme.value).toBe("light");
     expect(wrapper.classes()).not.toContain("is-dark");
+    wrapper.unmount();
+  });
+
+  it("closes an auto-opened modal when initialSignInOpen resets and returns to / on brand click", async () => {
+    const push = vi.fn();
+    const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+    const wrapper = mount(LandingView, {
+      props: { initialSignInOpen: true },
+      global: {
+        provide: {
+          [routeLocationKey as symbol]: { path: "/reports", hash: "" },
+          [routerKey as symbol]: { push },
+        },
+      },
+    });
+
+    expect(wrapper.find('[role="dialog"]').exists()).toBe(true);
+    await wrapper.setProps({ initialSignInOpen: false });
+    expect(wrapper.find('[role="dialog"]').exists()).toBe(false);
+
+    await wrapper.get("header a.brand").trigger("click");
+    expect(push).toHaveBeenCalledWith("/");
+    expect(scrollTo).toHaveBeenCalled();
+
+    scrollTo.mockRestore();
     wrapper.unmount();
   });
 });

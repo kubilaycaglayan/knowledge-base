@@ -10,7 +10,7 @@ Knowledge Base is a production-shaped monorepo for a personal knowledge and acti
 - `frontend/`: Vue 3 + TypeScript + Vite web client.
 - `ios/`: native SwiftUI package using the shared `/api/v1` API.
 - `chrome-extension/`: explicit timer-only Manifest V3 client.
-- `deployment/`, `docker-compose.yml`: Ubuntu deployment, Caddy HTTPS, backup, and persistent PostgreSQL configuration.
+- `deployment/`, `compose/`: Ubuntu deployment, Docker Compose definitions, Caddy HTTPS, backup, and persistent PostgreSQL configuration.
 - `scripts/run-smoke-tests.sh`: deployed-shaped end-to-end verification.
 
 ## Git workflow

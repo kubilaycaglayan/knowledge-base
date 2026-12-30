@@ -55,7 +55,7 @@ export POSTGRES_PASSWORD="$(openssl rand -hex 24)"
 export JWT_SECRET="$(openssl rand -hex 32)"
 export PROXY_HTTP_PORT=26381  # Choose an unassigned local port for each run.
 docker compose -p "$PERFORMANCE_COMPOSE_PROJECT" \
-  -f docker-compose.yml -f docker-compose.smoke.yml -f docker-compose.performance.yml \
+  -f compose/docker-compose.yml -f compose/docker-compose.smoke.yml -f compose/docker-compose.performance.yml \
   up -d --build db api web proxy
 ```
 
@@ -122,12 +122,12 @@ only that disposable project with the matching project-scoped command:
 
 ```bash
 docker compose -p "$PERFORMANCE_COMPOSE_PROJECT" \
-  -f docker-compose.yml -f docker-compose.smoke.yml -f docker-compose.performance.yml \
+  -f compose/docker-compose.yml -f compose/docker-compose.smoke.yml -f compose/docker-compose.performance.yml \
   down --volumes --remove-orphans
 ```
 
 On a failed run, capture relevant project-scoped logs before teardown with
-`docker compose -p "$PERFORMANCE_COMPOSE_PROJECT" -f docker-compose.yml -f docker-compose.smoke.yml -f docker-compose.performance.yml logs --no-color db api web proxy` and store the scrubbed output under the ignored run artifact directory. Never use global cleanup or target a protected persistent volume.
+`docker compose -p "$PERFORMANCE_COMPOSE_PROJECT" -f compose/docker-compose.yml -f compose/docker-compose.smoke.yml -f compose/docker-compose.performance.yml logs --no-color db api web proxy` and store the scrubbed output under the ignored run artifact directory. Never use global cleanup or target a protected persistent volume.
 
 The fixture generator verifies setup counts, search results, and pagination.
 The browser runner captures UI timing and functional outcomes for each listed

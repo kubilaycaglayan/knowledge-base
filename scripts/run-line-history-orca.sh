@@ -8,10 +8,10 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 project="knowledge-base-orca-smoke-${BASHPID:-$$}-$(date +%s%N)"
 port="${ORCA_E2E_PROXY_PORT:-26480}"
 out="$(mktemp -d)"
-compose=(docker compose -p "$project" -f docker-compose.yml -f docker-compose.smoke.yml)
+compose=(docker compose -p "$project" -f compose/docker-compose.yml -f compose/docker-compose.smoke.yml)
 if [[ "${GITHUB_ACTIONS:-}" == "true" ]]; then
   export SMOKE_BUILD_CACHE_SCOPE=orca-e2e
-  compose+=(-f docker-compose.smoke-gha-cache.yml)
+  compose+=(-f compose/docker-compose.smoke-gha-cache.yml)
 fi
 cleanup() { "${compose[@]}" down --volumes --remove-orphans >/dev/null 2>&1 || true; rm -rf "$out"; }
 trap cleanup EXIT

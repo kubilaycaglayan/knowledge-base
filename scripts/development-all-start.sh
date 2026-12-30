@@ -34,9 +34,9 @@ compose_args=(--project-name knowledge-base-dev)
 if [[ -f "$development_env_file" ]]; then
   compose_args+=(--env-file "$development_env_file")
 fi
-compose_args+=(-f docker-compose.yml -f docker-compose.dev.yml)
+compose_args+=(-f compose/docker-compose.yml -f compose/docker-compose.dev.yml)
 if [[ "${IOS_LAN_API:-0}" == "1" ]]; then
-  compose_args+=(-f docker-compose.ios-dev.yml)
+  compose_args+=(-f compose/docker-compose.ios-dev.yml)
 fi
 
 dev_db_volume="knowledge-base-dev_know-db"
@@ -64,10 +64,10 @@ echo "Compose service/image names:"
 docker compose "${compose_args[@]}" images
 echo
 echo "Useful logs:"
-echo "  docker compose --project-name knowledge-base-dev -f docker-compose.yml -f docker-compose.dev.yml logs --tail 1000 api"
-echo "  docker compose --project-name knowledge-base-dev -f docker-compose.yml -f docker-compose.dev.yml logs --tail 1000 web"
-echo "  docker compose --project-name knowledge-base-dev -f docker-compose.yml -f docker-compose.dev.yml logs --tail 1000 extension"
-echo "  docker compose --project-name knowledge-base-dev -f docker-compose.yml -f docker-compose.dev.yml logs --tail 1000 proxy"
+echo "  docker compose --project-name knowledge-base-dev -f compose/docker-compose.yml -f compose/docker-compose.dev.yml logs --tail 1000 api"
+echo "  docker compose --project-name knowledge-base-dev -f compose/docker-compose.yml -f compose/docker-compose.dev.yml logs --tail 1000 web"
+echo "  docker compose --project-name knowledge-base-dev -f compose/docker-compose.yml -f compose/docker-compose.dev.yml logs --tail 1000 extension"
+echo "  docker compose --project-name knowledge-base-dev -f compose/docker-compose.yml -f compose/docker-compose.dev.yml logs --tail 1000 proxy"
 
 cat <<'EOF'
 

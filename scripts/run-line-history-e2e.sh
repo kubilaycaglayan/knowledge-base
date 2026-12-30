@@ -13,10 +13,10 @@ email="lines-e2e-$(date +%s%N)@example.com"
 # E2E (26180), and timer E2E (26290) stacks so they can run at the same time.
 port="${LINE_HISTORY_E2E_PROXY_PORT:-26380}"
 artifact_dir="${LINE_HISTORY_E2E_ARTIFACT_DIR:-$PWD/harden-tests/local-artifacts/line-history-$(date +%s%N)}"
-compose=(docker compose -p "$project" -f docker-compose.yml -f docker-compose.smoke.yml)
+compose=(docker compose -p "$project" -f compose/docker-compose.yml -f compose/docker-compose.smoke.yml)
 if [[ "${GITHUB_ACTIONS:-}" == "true" ]]; then
   export SMOKE_BUILD_CACHE_SCOPE=lines-e2e
-  compose+=(-f docker-compose.smoke-gha-cache.yml)
+  compose+=(-f compose/docker-compose.smoke-gha-cache.yml)
 fi
 cleanup() {
   local exit_status=$?

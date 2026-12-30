@@ -27,7 +27,7 @@ services:
         exec ./gradlew bootRun
     ports: !override ["127.0.0.1:${API_DEV_PORT:-8080}:8080"]
     volumes:
-      - ./backend:/app
+      - ../backend:/app
       - gradle-cache:/home/gradle/.gradle
   web:
     cpuset: "0-3,6-9"
@@ -40,7 +40,7 @@ services:
     environment:
       VITE_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
     volumes:
-      - ./frontend:/app
+      - ../frontend:/app
       - frontend-node-modules:/app/node_modules
     expose: ["5177"]
   extension:
@@ -56,9 +56,9 @@ services:
       WXT_USE_POLLING: "1"
     ports: !override ["127.0.0.1:${EXTENSION_DEV_PORT:-23127}:23127"]
     volumes:
-      - ./chrome-extension:/app
+      - ../chrome-extension:/app
       - extension-node-modules:/app/node_modules
-      - ./chrome-extension/.output:/app/.output
+      - ../chrome-extension/.output:/app/.output
     restart: unless-stopped
   proxy:
     cpuset: "0-3,6-9"

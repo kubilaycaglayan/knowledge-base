@@ -6,7 +6,7 @@ project="knowledge-base-paths-e2e-${BASHPID:-$$}-$(date +%s%N)"
 password="Paths-e2e-$(date +%s%N)"
 email="paths-e2e-$(date +%s%N)@example.com"
 port="${PATHS_E2E_PROXY_PORT:-26880}"
-compose=(docker compose -p "$project" -f docker-compose.yml -f docker-compose.smoke.yml)
+compose=(docker compose -p "$project" -f compose/docker-compose.yml -f compose/docker-compose.smoke.yml)
 cleanup() { "${compose[@]}" down --volumes --remove-orphans >/dev/null 2>&1 || true; }
 trap cleanup EXIT
 

@@ -116,10 +116,10 @@ external volume. Stop an intentionally retained standard smoke stack only by
 its recorded project name:
 
 ```bash
-docker compose -p "$COMPOSE_PROJECT_NAME" -f docker-compose.yml -f docker-compose.smoke.yml down --volumes --remove-orphans --rmi local
+docker compose -p "$COMPOSE_PROJECT_NAME" -f compose/docker-compose.yml -f compose/docker-compose.smoke.yml down --volumes --remove-orphans --rmi local
 ```
 
-For performance stacks, include `-f docker-compose.performance.yml` and use
+For performance stacks, include `-f compose/docker-compose.performance.yml` and use
 the recorded `PERFORMANCE_COMPOSE_PROJECT`. Confirm the project name is the
 disposable test project before cleanup. Never use global prune commands.
 

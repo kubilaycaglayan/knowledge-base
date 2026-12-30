@@ -10,10 +10,10 @@ email="search-e2e-$(date +%s%N)@example.com"
 password="Search-e2e-$(date +%s%N)"
 port="${SEARCH_E2E_PROXY_PORT:-26480}"
 artifact_dir="${SEARCH_E2E_ARTIFACT_DIR:-$PWD/harden-tests/local-artifacts/search-$(date +%s%N)}"
-compose=(docker compose -p "$project" -f docker-compose.yml -f docker-compose.smoke.yml)
+compose=(docker compose -p "$project" -f compose/docker-compose.yml -f compose/docker-compose.smoke.yml)
 if [[ "${GITHUB_ACTIONS:-}" == "true" ]]; then
   export SMOKE_BUILD_CACHE_SCOPE=search-e2e
-  compose+=(-f docker-compose.smoke-gha-cache.yml)
+  compose+=(-f compose/docker-compose.smoke-gha-cache.yml)
 fi
 cleanup() { "${compose[@]}" down --volumes --remove-orphans >/dev/null 2>&1 || true; }
 trap cleanup EXIT
