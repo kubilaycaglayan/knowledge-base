@@ -25,11 +25,15 @@
 
 <br/>
 
-<img
-  src="frontend/src/assets/landing/chatgpt-widget-demo.png"
-  alt="ChatGPT invoking Recall Personal Knowledge Base via MCP and rendering an interactive weekly hours bar chart and category breakdown"
-  width="440"
-/>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="frontend/src/assets/landing/chatgpt-widget-demo-dark.webp" />
+  <source media="(prefers-color-scheme: light)" srcset="frontend/src/assets/landing/chatgpt-widget-demo-light.webp" />
+  <img
+    src="frontend/src/assets/landing/chatgpt-widget-demo-light.webp"
+    alt="ChatGPT invoking Recall Personal Knowledge Base via MCP and rendering an interactive weekly hours chart"
+    width="380"
+  />
+</picture>
 
 <sub><strong>Real production output:</strong> ChatGPT authenticating over OAuth 2.0 and rendering a native chart widget directly from live Spring Boot MCP responses.</sub>
 
