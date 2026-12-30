@@ -324,7 +324,7 @@ describe("AuthView", () => {
     wrapper.unmount();
   });
 
-  it("overlays GIS fallback and iframe children in one grid cell to prevent dialog jump", () => {
+  it("overlays GIS fallback and iframe children in one grid cell and hides fallback text", () => {
     vi.stubEnv("VITE_GOOGLE_CLIENT_ID", "google-client-id");
     testWindow.google = {
       accounts: {
@@ -332,7 +332,7 @@ describe("AuthView", () => {
           initialize: vi.fn(),
           renderButton: vi.fn((host: HTMLElement) => {
             host.innerHTML =
-              '<div style="position: relative;"><div>fallback</div><iframe></iframe></div>';
+              '<div style="position: relative;"><div><div role="button"><span>Sign in with Google</span></div></div><iframe></iframe></div>';
           }),
         },
       },
@@ -344,12 +344,14 @@ describe("AuthView", () => {
     const host = wrapper.get(".google-button-host").element as HTMLElement;
     const gisWrapper = host.firstElementChild as HTMLElement;
     const fallback = gisWrapper.children[0] as HTMLElement;
+    const fallbackLabel = fallback.querySelector("span") as HTMLElement;
     const iframe = gisWrapper.children[1] as HTMLElement;
 
     expect(getComputedStyle(host).minHeight).toBe("44px");
     expect(getComputedStyle(gisWrapper).display).toBe("grid");
     expect(getComputedStyle(fallback).gridArea).toBe("1 / 1");
     expect(getComputedStyle(iframe).gridArea).toBe("1 / 1");
+    expect(getComputedStyle(fallbackLabel).opacity).toBe("0");
     wrapper.unmount();
   });
 });
