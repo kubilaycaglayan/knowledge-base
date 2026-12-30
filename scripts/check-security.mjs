@@ -150,7 +150,7 @@ const checks = [
   [
     developmentCompose.includes("  extension:") &&
       developmentCompose.includes(
-        '127.0.0.1:${EXTENSION_DEV_PORT:-43127}:43127',
+        '127.0.0.1:${EXTENSION_DEV_PORT:-23127}:23127',
       ) &&
       developmentCompose.includes("./chrome-extension/.output:/app/.output") &&
       developmentCompose.includes("restart: unless-stopped") &&
