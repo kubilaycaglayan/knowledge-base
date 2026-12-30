@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { routeLocationKey, routerKey } from "vue-router";
 import AuthView from "./AuthView.vue";
 import { vBackdropClose } from "../lib/backdrop-close";
 import { vDialogFocus } from "../lib/dialog-focus";
@@ -12,12 +13,16 @@ import projectProgressionDark from "../assets/landing/project-progression-dark.p
 type LightboxImage = {
   src: string;
   alt: string;
+  width: number;
+  height: number;
 };
 
 const props = withDefaults(defineProps<{ initialSignInOpen?: boolean }>(), {
   initialSignInOpen: false,
 });
 const emit = defineEmits<{ authenticated: [] }>();
+const route = inject(routeLocationKey, undefined);
+const router = inject(routerKey, undefined);
 
 const heroShotAlt =
   "ChatGPT invoking Recall Personal Knowledge Base via MCP and rendering an interactive weekly hours bar chart and category breakdown";
@@ -39,13 +44,12 @@ const modalActive = computed(
 watch(
   () => props.initialSignInOpen,
   (open) => {
-    if (open) signInOpen.value = true;
+    signInOpen.value = open;
   },
 );
 
 let previousBodyOverflow = "";
-let previousScrollPaddingTop = "";
-let previousScrollbarGutter = "";
+let previousBodyPaddingRight = "";
 
 watch(
   modalActive,
@@ -53,9 +57,18 @@ watch(
     if (typeof document === "undefined") return;
     if (active) {
       previousBodyOverflow = document.body.style.overflow;
+      previousBodyPaddingRight = document.body.style.paddingRight;
+      const scrollbarWidth =
+        typeof window !== "undefined"
+          ? window.innerWidth - document.documentElement.clientWidth
+          : 0;
+      if (scrollbarWidth > 0) {
+        document.body.style.paddingRight = `${scrollbarWidth}px`;
+      }
       document.body.style.overflow = "hidden";
     } else {
       document.body.style.overflow = previousBodyOverflow;
+      document.body.style.paddingRight = previousBodyPaddingRight;
     }
   },
   { immediate: true },
@@ -70,17 +83,23 @@ function closeSignIn() {
   signInOpen.value = false;
 }
 
-function openLightbox(src: string, alt: string) {
+function openLightbox(src: string, alt: string, width: number, height: number) {
   signInOpen.value = false;
-  lightboxImage.value = { src, alt };
+  lightboxImage.value = { src, alt, width, height };
 }
 
 function closeLightbox() {
   lightboxImage.value = null;
 }
 
-function scrollToTop() {
-  window.scrollTo({ top: 0, behavior: "smooth" });
+function handleBrandClick() {
+  if (router && route && (route.path !== "/" || route.hash)) {
+    void router.push("/");
+  }
+  const prefersReduced =
+    typeof window !== "undefined" &&
+    Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
+  window.scrollTo({ top: 0, behavior: prefersReduced ? "auto" : "smooth" });
 }
 
 function handleKeydown(event: KeyboardEvent) {
@@ -90,23 +109,22 @@ function handleKeydown(event: KeyboardEvent) {
 }
 
 onMounted(() => {
-  previousScrollPaddingTop = document.documentElement.style.scrollPaddingTop;
-  previousScrollbarGutter = document.documentElement.style.scrollbarGutter;
-  document.documentElement.style.scrollPaddingTop = "66px";
-  document.documentElement.style.scrollbarGutter = "auto";
   document.addEventListener("keydown", handleKeydown);
 });
 
 onBeforeUnmount(() => {
   document.removeEventListener("keydown", handleKeydown);
   document.body.style.overflow = previousBodyOverflow;
-  document.documentElement.style.scrollPaddingTop = previousScrollPaddingTop;
-  document.documentElement.style.scrollbarGutter = previousScrollbarGutter;
+  document.body.style.paddingRight = previousBodyPaddingRight;
 });
 </script>
 
 <template>
-  <div class="landing-root" :class="{ 'is-dark': darkMode }">
+  <div
+    class="landing-root"
+    :class="{ 'is-dark': darkMode }"
+    :data-landing-theme="theme"
+  >
     <div
       class="landing-page"
       :inert="modalActive ? '' : undefined"
@@ -121,7 +139,7 @@ onBeforeUnmount(() => {
             href="/"
             class="brand"
             translate="no"
-            @click.prevent="scrollToTop"
+            @click.prevent="handleBrandClick"
           >
             knowledgebase
           </a>
@@ -285,13 +303,13 @@ onBeforeUnmount(() => {
               <h1>
                 <span class="text-gradient-blue">Personal Knowledge</span>
                 Base<br /><span class="text-gradient-gemini"
-                  >Connect to Any AI</span
+                  >Built for Any AI</span
                 >
               </h1>
 
               <p class="hero-lead">
-                Manage your work/study sessions, daily logs, notes, and Kanban
-                boards in one place — and connect <strong>ChatGPT</strong>,
+                Manage your work/study logs, notes, calendar, and Kanban
+                boards in one place — and use <strong>ChatGPT</strong>,
                 <strong>Gemini</strong>, <strong>Claude</strong>, or any
                 <span class="sem-accent">MCP-compatible AI</span> to
                 <strong>search</strong>, <strong>summarize</strong>, and
@@ -358,7 +376,7 @@ onBeforeUnmount(() => {
                 type="button"
                 class="hero-shot-wrap shot-trigger"
                 aria-label="Enlarge ChatGPT demonstration screenshot"
-                @click="openLightbox(chatgptWidgetDemo, heroShotAlt)"
+                @click="openLightbox(chatgptWidgetDemo, heroShotAlt, 1336, 1758)"
               >
                 <img
                   :src="chatgptWidgetDemo"
@@ -377,7 +395,7 @@ onBeforeUnmount(() => {
                 <button
                   type="button"
                   class="zoom-hint zoom-hint-btn"
-                  @click="openLightbox(chatgptWidgetDemo, heroShotAlt)"
+                  @click="openLightbox(chatgptWidgetDemo, heroShotAlt, 1336, 1758)"
                 >
                   Click to zoom
                 </button>
@@ -410,7 +428,7 @@ onBeforeUnmount(() => {
               class="full-chart-wrap shot-trigger"
               title="Click to zoom"
               aria-label="Enlarge project progression chart"
-              @click="openLightbox(activeChartImg, chartAlt)"
+              @click="openLightbox(activeChartImg, chartAlt, 3360, 1580)"
             >
               <img
                 class="theme-img-light"
@@ -438,7 +456,7 @@ onBeforeUnmount(() => {
                 type="button"
                 class="example-shot shot-trigger"
                 aria-label="Enlarge OAuth 2.0 MCP query screenshot"
-                @click="openLightbox(oauthMcpQuery, oauthShotAlt)"
+                @click="openLightbox(oauthMcpQuery, oauthShotAlt, 2312, 1262)"
               >
                 <img
                   :src="oauthMcpQuery"
@@ -580,6 +598,8 @@ onBeforeUnmount(() => {
           class="lightbox-img"
           :src="lightboxImage.src"
           :alt="lightboxImage.alt"
+          :width="lightboxImage.width"
+          :height="lightboxImage.height"
           @click="closeLightbox"
         />
       </div>

@@ -1,5 +1,9 @@
 .landing-root {
-  --workspace-surface-subtle: #f1f4f8;
+  --workspace-surface-subtle: color-mix(
+    in srgb,
+    var(--workspace-background) 65%,
+    var(--workspace-surface)
+  );
   --workspace-success-bg: #ebf7f1;
   --workspace-success-border: #b6dfc9;
   --workspace-shadow:
@@ -19,14 +23,21 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
+.landing-root[data-landing-theme="light"] {
+  --workspace-surface-subtle: #f1f4f8;
+}
+
 .landing-root.is-dark {
-  --workspace-surface-subtle: #18202b;
   --workspace-success-bg: rgba(33, 100, 72, 0.22);
   --workspace-success-border: rgba(135, 213, 174, 0.35);
   --workspace-shadow:
     0 1px 2px rgba(0, 0, 0, 0.25),
     0 10px 28px rgba(0, 0, 0, 0.35);
   --landing-overlay: rgba(8, 13, 22, 0.72);
+}
+
+.landing-root[data-landing-theme="dark"] {
+  --workspace-surface-subtle: #18202b;
 }
 
 .landing-root code,
@@ -372,7 +383,7 @@
   color: var(--workspace-strong);
   text-wrap: initial;
   overflow-wrap: break-word;
-  scroll-margin-top: 74px;
+  scroll-margin-top: 12px;
 }
 
 .hero-lead {
@@ -540,7 +551,7 @@
 .section {
   padding: 40px 0;
   border-bottom: 1px solid var(--workspace-border);
-  scroll-margin-top: 74px;
+  scroll-margin-top: 0;
 }
 
 .section-head {
@@ -564,7 +575,7 @@
   letter-spacing: -0.015em;
   color: var(--workspace-strong);
   text-wrap: initial;
-  scroll-margin-top: 74px;
+  scroll-margin-top: 12px;
 }
 
 .section-desc {
@@ -680,7 +691,7 @@
   color: var(--workspace-strong);
   letter-spacing: -0.01em;
   text-wrap: initial;
-  scroll-margin-top: 74px;
+  scroll-margin-top: 12px;
 }
 
 .example-copy p {
@@ -830,6 +841,7 @@
   max-height: 90vh;
   width: auto;
   height: auto;
+  object-fit: contain;
   border-radius: var(--card-radius);
   border: 1px solid var(--workspace-border);
   background: #000000;

@@ -280,4 +280,76 @@ describe("AuthView", () => {
     expect(second.emitted("authenticated")).toHaveLength(1);
     second.unmount();
   });
+
+  it("trims email, focuses confirmation on mismatch, clears stale errors on edit or mode toggle, and keeps buttons outside labels", async () => {
+    vi.mocked(api).mockResolvedValue({ token: "trimmed-token" });
+    const wrapper = mount(AuthView, {
+      props: { modal: true },
+      attachTo: document.body,
+    });
+
+    expect(wrapper.find("label button").exists()).toBe(false);
+    await wrapper.get(".text-button").trigger("click");
+    await wrapper
+      .get('input[type="email"]')
+      .setValue("  learner@example.com  ");
+    await wrapper.get('input[name="password"]').setValue("a-secure-password");
+    await wrapper
+      .get('input[name="passwordConfirmation"]')
+      .setValue("different-password");
+    await wrapper.get("form").trigger("submit");
+
+    expect(wrapper.get(".field-error").text()).toBe("Passwords do not match.");
+    expect(document.activeElement).toBe(
+      wrapper.get('input[name="passwordConfirmation"]').element,
+    );
+
+    await wrapper.get(".text-button").trigger("click");
+    await wrapper.get(".text-button").trigger("click");
+    expect(wrapper.find(".field-error").exists()).toBe(false);
+
+    await wrapper
+      .get('input[name="passwordConfirmation"]')
+      .setValue("a-secure-password");
+    await wrapper.get("form").trigger("submit");
+    expect(api).toHaveBeenCalledWith(
+      "/auth/register",
+      expect.objectContaining({
+        body: JSON.stringify({
+          email: "learner@example.com",
+          password: "a-secure-password",
+        }),
+      }),
+    );
+    wrapper.unmount();
+  });
+
+  it("overlays GIS fallback and iframe children in one grid cell to prevent dialog jump", () => {
+    vi.stubEnv("VITE_GOOGLE_CLIENT_ID", "google-client-id");
+    testWindow.google = {
+      accounts: {
+        id: {
+          initialize: vi.fn(),
+          renderButton: vi.fn((host: HTMLElement) => {
+            host.innerHTML =
+              '<div style="position: relative;"><div>fallback</div><iframe></iframe></div>';
+          }),
+        },
+      },
+    };
+    const wrapper = mount(AuthView, {
+      props: { modal: true },
+      attachTo: document.body,
+    });
+    const host = wrapper.get(".google-button-host").element as HTMLElement;
+    const gisWrapper = host.firstElementChild as HTMLElement;
+    const fallback = gisWrapper.children[0] as HTMLElement;
+    const iframe = gisWrapper.children[1] as HTMLElement;
+
+    expect(getComputedStyle(host).minHeight).toBe("44px");
+    expect(getComputedStyle(gisWrapper).display).toBe("grid");
+    expect(getComputedStyle(fallback).gridArea).toBe("1 / 1");
+    expect(getComputedStyle(iframe).gridArea).toBe("1 / 1");
+    wrapper.unmount();
+  });
 });
