@@ -71,9 +71,17 @@ public class OpenAiConnectionController {
     return ResponseEntity.noContent().build();
   }
 
+  private static final String ACTIVE_GRANT_CONDITION =
+      "((%1$srefresh_token_expires_at>now() "
+          + "and coalesce(%1$srefresh_token_metadata,'') not like '%%\"metadata.token.invalidated\":true%%' "
+          + "and coalesce(%1$srefresh_token_metadata,'') not like '%%\"metadata.token.invalidated\": true%%') "
+          + "or (%1$srefresh_token_expires_at is null and %1$saccess_token_expires_at>now() "
+          + "and coalesce(%1$saccess_token_metadata,'') not like '%%\"metadata.token.invalidated\":true%%' "
+          + "and coalesce(%1$saccess_token_metadata,'') not like '%%\"metadata.token.invalidated\": true%%'))";
+
   @GetMapping
   public List<Connection> list(Authentication auth) {
-    return jdbc.query("select a.id,c.client_name,a.authorized_scopes,coalesce(a.refresh_token_expires_at,a.access_token_expires_at),a.connection_label from oauth2_authorization a join oauth2_registered_client c on c.id=a.registered_client_id where a.principal_name=? and coalesce(a.refresh_token_expires_at,a.access_token_expires_at)>now() order by coalesce(a.refresh_token_expires_at,a.access_token_expires_at) desc",
+    return jdbc.query("select a.id,c.client_name,a.authorized_scopes,coalesce(a.refresh_token_expires_at,a.access_token_expires_at),a.connection_label from oauth2_authorization a join oauth2_registered_client c on c.id=a.registered_client_id where a.principal_name=? and " + String.format(ACTIVE_GRANT_CONDITION, "a.") + " order by coalesce(a.refresh_token_expires_at,a.access_token_expires_at) desc",
         (rs,n) -> {
           String scopes = rs.getString(3);
           java.util.List<String> labels = scopes == null ? java.util.List.of()
@@ -93,7 +101,7 @@ public class OpenAiConnectionController {
     String label = body.label() == null ? "" : body.label().trim();
     if (label.length() > 100)
       throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST, "Label must be at most 100 characters");
-    int count = jdbc.update("update oauth2_authorization set connection_label=? where id=? and principal_name=? and coalesce(refresh_token_expires_at,access_token_expires_at)>now()",
+    int count = jdbc.update("update oauth2_authorization set connection_label=? where id=? and principal_name=? and " + String.format(ACTIVE_GRANT_CONDITION, ""),
         label.isEmpty() ? null : label, id, auth.getName());
     if (count == 0) throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND);
   }

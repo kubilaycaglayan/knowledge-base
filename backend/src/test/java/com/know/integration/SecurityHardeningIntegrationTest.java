@@ -27,13 +27,17 @@ import java.util.UUID;
 import javax.crypto.SecretKey;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
 /** Authentication hardening (docs/test-hardening-plan.md, TH-01 to TH-06). */
+@ExtendWith(OutputCaptureExtension.class)
 class SecurityHardeningIntegrationTest extends IntegrationTestSupport {
   static final String SECRET = "integration-test-secret-with-enough-chars-123";
   static final Set<String> PUBLIC_ROUTES =
@@ -48,6 +52,7 @@ class SecurityHardeningIntegrationTest extends IntegrationTestSupport {
           "/connect/openai/account-info",
           "/connect/openai/consent",
           "/.well-known/oauth-protected-resource",
+          "/.well-known/oauth-protected-resource/mcp",
           "/.well-known/openai-apps-challenge");
 
   @LocalServerPort int port;
@@ -85,7 +90,8 @@ class SecurityHardeningIntegrationTest extends IntegrationTestSupport {
                   body == null
                       ? HttpRequest.BodyPublishers.noBody()
                       : HttpRequest.BodyPublishers.ofString(body));
-      if (body != null) request.header("Content-Type", "application/json");
+      if (body != null && headers.keySet().stream().noneMatch("Content-Type"::equalsIgnoreCase))
+        request.header("Content-Type", "application/json");
       headers.forEach(request::header);
       HttpResponse<String> response =
           http.send(request.build(), HttpResponse.BodyHandlers.ofString());
@@ -191,11 +197,45 @@ class SecurityHardeningIntegrationTest extends IntegrationTestSupport {
     }
     for (String path : List.of(
         "/.well-known/oauth-protected-resource",
+        "/.well-known/oauth-protected-resource/mcp",
         "/.well-known/openai-apps-challenge")) {
       int status = send("GET", path, (String) null, null).status();
       assertNotEquals(401, status, path + " must stay public while OAuth is disabled");
       assertTrue(status < 500, path + " -> " + status);
     }
+    Reply canonical = send("GET", "/.well-known/oauth-protected-resource", (String) null, null);
+    Reply pathSuffixed =
+        send("GET", "/.well-known/oauth-protected-resource/mcp", (String) null, null);
+    assertEquals(200, canonical.status());
+    assertEquals(200, pathSuffixed.status());
+    assertEquals(json.readTree(canonical.body()), json.readTree(pathSuffixed.body()));
+  }
+
+  @Test
+  void oauthEndpointsHandledBySpringSecurityAreLoggedWithoutSecrets(CapturedOutput output) {
+    Reply tokenReply =
+        send(
+            "POST",
+            "/oauth2/token",
+            Map.of(
+                "Content-Type", "application/x-www-form-urlencoded",
+                "Authorization", "Basic ZG8tbm90LWxvZy1iYXNpYw==",
+                "User-Agent", "openai-mcp/1.0.0"),
+            "grant_type=refresh_token&refresh_token=do-not-log-refresh&resource=http://localhost:8080/mcp");
+    assertEquals(403, tokenReply.status());
+    Reply jwksReply =
+        send("GET", "/oauth2/jwks", Map.of("User-Agent", "openai-mcp/1.0.0"), null);
+    assertEquals(401, jwksReply.status());
+    assertTrue(
+        output.getOut().contains("OAuth request method=POST path=/oauth2/token status=403"),
+        "Expected Spring Security-handled /oauth2/token request to be logged; got:\n"
+            + output.getOut());
+    assertTrue(output.getOut().contains("grantType=refresh_token"));
+    assertTrue(output.getOut().contains("resource=present"));
+    assertTrue(output.getOut().contains("authorization=basic-present"));
+    assertTrue(output.getOut().contains("OAuth request method=GET path=/oauth2/jwks status=401"));
+    assertFalse(output.getOut().contains("do-not-log-refresh"));
+    assertFalse(output.getOut().contains("ZG8tbm90LWxvZy1iYXNpYw=="));
   }
 
   // TH-03

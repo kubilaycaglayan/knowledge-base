@@ -246,6 +246,19 @@ async function exchangeRefresh(refreshToken, target = resource, scope = null) {
   });
 }
 
+async function revokeOAuthToken(token, tokenTypeHint = null) {
+  const values = { token };
+  if (tokenTypeHint) values.token_type_hint = tokenTypeHint;
+  return fetch(`${baseUrl}/oauth2/revoke`, {
+    method: "POST",
+    headers: {
+      authorization: `Basic ${Buffer.from(`${clientId}:${clientSecret}`).toString("base64")}`,
+      "content-type": "application/x-www-form-urlencoded",
+    },
+    body: formBody(values),
+  });
+}
+
 async function mcp(token, method = "tools/list", params = {}) {
   const headers = { "content-type": "application/json" };
   if (token) headers.authorization = `Bearer ${token}`;
@@ -269,7 +282,12 @@ async function main() {
   assert.equal(metadata.authorization_response_iss_parameter_supported, true);
   const resourceMetadata = await request(`${baseUrl}/.well-known/oauth-protected-resource`);
   assert.equal(resourceMetadata.status, 200);
-  assert.equal((await resourceMetadata.json()).resource, resource);
+  const resourceMetadataBody = await resourceMetadata.json();
+  assert.equal(resourceMetadataBody.resource, resource);
+  const pathSuffixedResourceMetadata = await request(`${baseUrl}/.well-known/oauth-protected-resource/mcp`);
+  assert.equal(pathSuffixedResourceMetadata.status, 200);
+  assert.deepEqual(await pathSuffixedResourceMetadata.json(), resourceMetadataBody,
+    "RFC 9728 path-suffixed protected-resource metadata must match the canonical metadata");
 
   const invalidResource = new URLSearchParams({
     response_type: "code",
@@ -476,7 +494,45 @@ async function main() {
   assert.ok((await deniedNarrowCall.json()).error,
     "Reduced-scope token called a tool from the original wider grant");
 
-  console.log("OpenAI OAuth E2E passed: discovery, challenge, redirect allow-list, valid and invalid PKCE, session login, consent guard/scope binding, issuer/audience, MCP authentication and scope enforcement, owner isolation, reduced-scope refresh, refresh rotation/replay, authorization-code replay revocation, and explicit grant revocation.");
+  cookies.clear();
+  const revocableOwner = await createAccount("revoke");
+  const revocable = await authorizeAndExchange(revocableOwner, ["kb:notes:read"], ["kb:notes:read"]);
+  assert.equal((await mcp(revocable.access_token)).status, 200);
+  const beforeRevokeConnections = await (await request(`${baseUrl}/api/v1/openai-connections`,
+    { headers: { authorization: `Bearer ${revocableOwner.token}` } })).json();
+  assert.equal(beforeRevokeConnections.length, 1);
+  const revocableGrantId = beforeRevokeConnections[0].id;
+  const accessOnlyRevoke = await revokeOAuthToken(revocable.access_token, "access_token");
+  assert.equal(accessOnlyRevoke.status, 200, "OAuth access-token revocation failed");
+  assert.equal((await mcp(revocable.access_token)).status, 401,
+    "Access token invalidated via /oauth2/revoke was still accepted by MCP");
+  const afterAccessRevokeConnections = await (await request(`${baseUrl}/api/v1/openai-connections`,
+    { headers: { authorization: `Bearer ${revocableOwner.token}` } })).json();
+  assert.ok(afterAccessRevokeConnections.some((item) => item.id === revocableGrantId),
+    "Access-token-only revocation hid a grant whose refresh token is still active");
+  const refreshedAfterAccessRevokeResponse = await exchangeRefresh(revocable.refresh_token, resource);
+  assert.equal(refreshedAfterAccessRevokeResponse.status, 200,
+    "Active refresh token failed after access-token-only revocation");
+  const refreshedAfterAccessRevoke = await refreshedAfterAccessRevokeResponse.json();
+  assert.equal((await mcp(refreshedAfterAccessRevoke.access_token)).status, 200);
+  const refreshRevoke = await revokeOAuthToken(refreshedAfterAccessRevoke.refresh_token, "refresh_token");
+  assert.equal(refreshRevoke.status, 200, "OAuth refresh-token revocation failed");
+  assert.equal((await mcp(refreshedAfterAccessRevoke.access_token)).status, 401,
+    "Access token remained valid on MCP after refresh-token revocation via /oauth2/revoke");
+  const afterRefreshRevokeConnections = await (await request(`${baseUrl}/api/v1/openai-connections`,
+    { headers: { authorization: `Bearer ${revocableOwner.token}` } })).json();
+  assert.equal(afterRefreshRevokeConnections.some((item) => item.id === revocableGrantId), false,
+    "Grant invalidated via /oauth2/revoke still appeared as an active connection");
+  const labelRevoked = await request(`${baseUrl}/api/v1/openai-connections/${revocableGrantId}/label`, {
+    method: "PATCH",
+    headers: { authorization: `Bearer ${revocableOwner.token}`, "content-type": "application/json" },
+    body: JSON.stringify({ label: "Should fail" }),
+  });
+  assert.equal(labelRevoked.status, 404, "Revoked OAuth grant could still be labeled");
+  assert.equal((await exchangeRefresh(refreshedAfterAccessRevoke.refresh_token, resource)).status, 400,
+    "Revoked refresh token was still accepted");
+
+  console.log("OpenAI OAuth E2E passed: discovery (canonical + RFC 9728 path-suffixed), challenge, redirect allow-list, valid and invalid PKCE, session login, consent guard/scope binding, issuer/audience, MCP authentication and scope enforcement, owner isolation, reduced-scope refresh, refresh rotation/replay, /oauth2/revoke access and refresh invalidation, authorization-code replay revocation, and explicit grant revocation.");
 }
 
 await main();

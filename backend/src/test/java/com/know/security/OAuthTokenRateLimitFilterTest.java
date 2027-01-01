@@ -8,12 +8,17 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.http.HttpServletResponse;
 import java.util.concurrent.atomic.AtomicLong;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 
+@ExtendWith(OutputCaptureExtension.class)
 class OAuthTokenRateLimitFilterTest {
   @Test
-  void countsOnlyFailuresAndPartitionsTheBudgetByClientAndCloudflareAddress() throws Exception {
+  void countsOnlyFailuresAndPartitionsTheBudgetByClientAndCloudflareAddress(CapturedOutput output)
+      throws Exception {
     AtomicLong now = new AtomicLong();
     AuthAttemptLimiter limiter = new AuthAttemptLimiter(now::get);
     OAuthTokenRateLimitFilter filter = new OAuthTokenRateLimitFilter(limiter, "plugin-client");
@@ -38,6 +43,7 @@ class OAuthTokenRateLimitFilterTest {
     assertEquals("no-store", blocked.getHeader("Cache-Control"));
     assertEquals("60", blocked.getHeader("Retry-After"));
     assertTrue(blocked.getContentAsString().contains("temporarily_unavailable"));
+    assertTrue(output.getOut().contains("OAuth token request rejected reason=rate_limited"));
     assertFalse(continued[0]);
 
     MockHttpServletResponse otherAddress = new MockHttpServletResponse();

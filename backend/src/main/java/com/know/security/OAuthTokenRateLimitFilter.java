@@ -7,10 +7,13 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.UnknownHostException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 /** Bounds credential and token probes at the public OAuth token endpoint. */
 public final class OAuthTokenRateLimitFilter extends OncePerRequestFilter {
+  private static final Logger log = LoggerFactory.getLogger(OAuthTokenRateLimitFilter.class);
   private final AuthAttemptLimiter limiter;
   private final String clientId;
 
@@ -28,6 +31,7 @@ public final class OAuthTokenRateLimitFilter extends OncePerRequestFilter {
     }
     String key = "openai-oauth-token|" + clientId + "|" + clientAddress(request);
     if (limiter.isBlocked(key)) {
+      log.warn("OAuth token request rejected reason=rate_limited clientId={}", clientId);
       response.setStatus(429);
       response.setHeader("Cache-Control", "no-store");
       response.setHeader("Pragma", "no-cache");

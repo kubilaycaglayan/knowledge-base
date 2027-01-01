@@ -27,17 +27,21 @@ the exact callback URL shown by OpenAI. Keep the verification token in
 `OPENAI_DOMAIN_CHALLENGE`; never put OAuth secrets in the plugin ZIP.
 
 When enabled by deployment configuration, OpenAI discovers the server
-through the OAuth and protected-resource metadata endpoints. Users sign in to
+through the OAuth and protected-resource metadata endpoints (including the
+RFC 9728 path-suffixed `/.well-known/oauth-protected-resource/mcp` endpoint).
+Users sign in to
 their existing Knowledge Base account with its password or, when Google sign-in
 is configured, a Google account already linked to that Knowledge Base account.
 They select read-only categories on the consent screen and can review and
-disconnect grants in **Settings → MCP**.
+disconnect active grants in **Settings → MCP** (grants invalidated through
+`/oauth2/revoke` are hidden immediately and pruned by scheduled cleanup along
+with stale abandoned consent rows).
 OAuth access tokens last 15 minutes; rotating refresh tokens expire after 30
 days without use. Reuse of a rotated refresh token revokes its grant. Manual
 MCP tokens remain available for direct clients such as Codex CLI and Claude.
 OAuth access tokens are RSA-signed, carry the exact MCP resource URI as their
-audience, and are checked for signature, issuer, audience, expiry, user, and
-granted categories on each MCP request. When a refreshed access token has
+audience, and are checked for signature, issuer, audience, expiry, revocation,
+user, and granted categories on each MCP request. When a refreshed access token has
 fewer scopes than the original grant, MCP honors the narrower token scopes.
 The signing key is persisted in the existing PostgreSQL database so deployed
 restarts do not invalidate active

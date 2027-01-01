@@ -288,6 +288,8 @@ if [[ "${SMOKE_FULL_STACK:-0}" == "1" ]]; then
   curl -fsS --connect-timeout 2 --max-time 5 \
     "${cloudflare_proxy}/.well-known/oauth-protected-resource" | grep 'authorization_servers' >/dev/null
   curl -fsS --connect-timeout 2 --max-time 5 \
+    "${cloudflare_proxy}/.well-known/oauth-protected-resource/mcp" | grep 'authorization_servers' >/dev/null
+  curl -fsS --connect-timeout 2 --max-time 5 \
     "${cloudflare_proxy}/connect/openai/login" | grep '<h1>Sign in</h1>' >/dev/null
   cloudflare_authorize_status="$(curl -sS --connect-timeout 2 --max-time 5 -o /dev/null -w '%{http_code}' \
     "${cloudflare_proxy}/oauth2/authorize")"
@@ -364,6 +366,12 @@ docker run --rm --network "${COMPOSE_PROJECT_NAME}_default" \
   -e OPENAI_OAUTH_CLIENT_SECRET -e OPENAI_OAUTH_REDIRECT_URIS \
   -e OPENAI_DOMAIN_CHALLENGE -e API_DEV_PORT \
   node:22-alpine node openai-oauth.e2e.mjs
+oauth_api_logs="$(compose logs api)"
+[[ "$oauth_api_logs" == *'OAuth request method=GET path=/.well-known/oauth-authorization-server status=200'* ]]
+[[ "$oauth_api_logs" == *'OAuth request method=POST path=/oauth2/token status=200 grantType=refresh_token'* ]]
+[[ "$oauth_api_logs" == *'OAuth request method=POST path=/oauth2/revoke status=200 grantType=- tokenTypeHint=refresh_token'* ]]
+[[ "$oauth_api_logs" == *'OAuth refresh token replay detected; revoking authorization'* ]]
+[[ "$oauth_api_logs" == *'MCP OAuth bearer rejected reason=access_token_invalidated'* ]]
 # Servlet error dispatches must not turn a valid session into a 401.
 missing_response="$(compose exec -T api wget -S -O /dev/null "${header[@]}" \
   http://localhost:8080/api/v1/session-continuity-missing-route 2>&1 || true)"
