@@ -79,6 +79,7 @@ public class SecurityConfig {
                         "/mcp",
                         "/connect/openai/**",
                         "/.well-known/oauth-protected-resource",
+                        "/.well-known/oauth-protected-resource/mcp",
                         "/.well-known/openai-apps-challenge",
                         "/v3/api-docs/**",
                         "/swagger-ui/**",

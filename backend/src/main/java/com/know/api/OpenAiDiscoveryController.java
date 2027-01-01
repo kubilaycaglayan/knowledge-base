@@ -19,7 +19,7 @@ public class OpenAiDiscoveryController {
     this.challenge = challenge;
   }
 
-  @GetMapping("/.well-known/oauth-protected-resource")
+  @GetMapping({"/.well-known/oauth-protected-resource", "/.well-known/oauth-protected-resource/mcp"})
   public Map<String, Object> protectedResource() {
     return Map.of("resource", issuer + "/mcp", "authorization_servers", List.of(issuer),
         "scopes_supported", OpenAiScope.valuesList());

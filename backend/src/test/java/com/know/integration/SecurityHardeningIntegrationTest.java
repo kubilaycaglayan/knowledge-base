@@ -90,7 +90,8 @@ class SecurityHardeningIntegrationTest extends IntegrationTestSupport {
                   body == null
                       ? HttpRequest.BodyPublishers.noBody()
                       : HttpRequest.BodyPublishers.ofString(body));
-      if (body != null) request.header("Content-Type", "application/json");
+      if (body != null && headers.keySet().stream().noneMatch("Content-Type"::equalsIgnoreCase))
+        request.header("Content-Type", "application/json");
       headers.forEach(request::header);
       HttpResponse<String> response =
           http.send(request.build(), HttpResponse.BodyHandlers.ofString());
@@ -212,7 +213,7 @@ class SecurityHardeningIntegrationTest extends IntegrationTestSupport {
 
   @Test
   void oauthEndpointsHandledBySpringSecurityAreLoggedWithoutSecrets(CapturedOutput output) {
-    Reply reply =
+    Reply tokenReply =
         send(
             "POST",
             "/oauth2/token",
@@ -221,13 +222,18 @@ class SecurityHardeningIntegrationTest extends IntegrationTestSupport {
                 "Authorization", "Basic ZG8tbm90LWxvZy1iYXNpYw==",
                 "User-Agent", "openai-mcp/1.0.0"),
             "grant_type=refresh_token&refresh_token=do-not-log-refresh&resource=http://localhost:8080/mcp");
-    assertEquals(401, reply.status());
+    assertEquals(403, tokenReply.status());
+    Reply jwksReply =
+        send("GET", "/oauth2/jwks", Map.of("User-Agent", "openai-mcp/1.0.0"), null);
+    assertEquals(401, jwksReply.status());
     assertTrue(
-        output.getOut().contains("OAuth request method=POST path=/oauth2/token status=401"),
+        output.getOut().contains("OAuth request method=POST path=/oauth2/token status=403"),
         "Expected Spring Security-handled /oauth2/token request to be logged; got:\n"
             + output.getOut());
     assertTrue(output.getOut().contains("grantType=refresh_token"));
+    assertTrue(output.getOut().contains("resource=present"));
     assertTrue(output.getOut().contains("authorization=basic-present"));
+    assertTrue(output.getOut().contains("OAuth request method=GET path=/oauth2/jwks status=401"));
     assertFalse(output.getOut().contains("do-not-log-refresh"));
     assertFalse(output.getOut().contains("ZG8tbm90LWxvZy1iYXNpYw=="));
   }

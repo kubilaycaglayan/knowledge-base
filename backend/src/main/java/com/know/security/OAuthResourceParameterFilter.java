@@ -11,10 +11,13 @@ import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 /** Requires the MCP resource identifier to survive the complete OAuth exchange. */
 public final class OAuthResourceParameterFilter extends OncePerRequestFilter {
+  private static final Logger log = LoggerFactory.getLogger(OAuthResourceParameterFilter.class);
   private final String issuer;
   private final String resource;
   private final List<String> callbacks;
@@ -39,6 +42,12 @@ public final class OAuthResourceParameterFilter extends OncePerRequestFilter {
     if ((authorizeRequest || tokenRequest)
         && ((missingResource && requestedResource == null)
             || (requestedResource != null && !resource.equals(requestedResource)))) {
+      log.info(
+          "OAuth request rejected reason=invalid_target method={} path={} grantType={} resourceState={}",
+          request.getMethod(),
+          path,
+          safeGrantType(request.getParameter("grant_type")),
+          resourceState(requestedResource));
       response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
       response.setHeader("Cache-Control", "no-store");
       response.setHeader("Pragma", "no-cache");
@@ -57,6 +66,7 @@ public final class OAuthResourceParameterFilter extends OncePerRequestFilter {
             .flatMap(value -> Arrays.stream(value.trim().split("\\s+")))
             .filter(value -> !value.isBlank()).collect(java.util.stream.Collectors.toSet());
         if (!OAuthConsentRequestStore.matches(request, clientId, state)) {
+          log.info("OAuth consent rejected reason=missing_or_expired_state");
           response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
           response.setHeader("Cache-Control", "no-store");
           response.setHeader("Pragma", "no-cache");
@@ -65,6 +75,7 @@ public final class OAuthResourceParameterFilter extends OncePerRequestFilter {
           return;
         }
         if (!originallyRequested.containsAll(submitted)) {
+          log.info("OAuth consent rejected reason=invalid_scope");
           response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
           response.setHeader("Cache-Control", "no-store");
           response.setHeader("Pragma", "no-cache");
@@ -89,6 +100,24 @@ public final class OAuthResourceParameterFilter extends OncePerRequestFilter {
       return;
     }
     chain.doFilter(request, response);
+  }
+
+  private String resourceState(String requestedResource) {
+    if (requestedResource == null) return "missing";
+    if (requestedResource.isBlank()) return "blank";
+    if ((resource + "/").equals(requestedResource)) return "trailing_slash";
+    return "mismatch";
+  }
+
+  private static String safeGrantType(String grantType) {
+    if (grantType == null || grantType.isBlank()) return "-";
+    return switch (grantType) {
+      case "authorization_code",
+          "refresh_token",
+          "client_credentials",
+          "urn:ietf:params:oauth:grant-type:device_code" -> grantType;
+      default -> "other";
+    };
   }
 
   private static final class ConsentRedirectResponseWrapper extends HttpServletResponseWrapper {

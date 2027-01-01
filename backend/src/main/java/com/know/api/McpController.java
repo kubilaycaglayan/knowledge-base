@@ -89,6 +89,7 @@ public class McpController {
   }
 
   record Access(UUID user, Set<String> categories) {}
+  private static final Access INVALIDATED_ACCESS = new Access(null, Set.of());
   private Access authenticate(String auth, String issuer) throws Exception {
     if (auth == null || !auth.startsWith("Bearer ")) throw new org.springframework.web.server.ResponseStatusException(HttpStatus.UNAUTHORIZED);
     String secret=auth.substring(7);
@@ -133,8 +134,9 @@ public class McpController {
       return null;
     }
     List<Access> found;
-    try { found = jdbc.query("select a.principal_name, a.authorized_scopes from oauth2_authorization a join oauth2_authorization_resource r on r.authorization_id=a.id where a.access_token_value=? and a.access_token_expires_at>now() and r.resource=?",
+    try { found = jdbc.query("select a.principal_name, a.authorized_scopes, a.access_token_metadata from oauth2_authorization a join oauth2_authorization_resource r on r.authorization_id=a.id where a.access_token_value=? and a.access_token_expires_at>now() and r.resource=?",
         (rs, n) -> {
+          if (isAccessTokenInvalidated(rs.getString(3))) return INVALIDATED_ACCESS;
           String principal = rs.getString(1);
           String scopes = rs.getString(2);
           if (principal == null || scopes == null || scopes.isBlank()) return null;
@@ -156,6 +158,10 @@ public class McpController {
     if (found.isEmpty()) {
       log.info("MCP OAuth bearer rejected reason=grant_not_found_expired_or_resource_mismatch issuer={} audience={} expectedAudience={} expiresAt={}",
           jwt.getIssuer(), jwt.getAudience(), resource, jwt.getExpiresAt());
+      return null;
+    }
+    if (found.stream().anyMatch(entry -> entry == INVALIDATED_ACCESS)) {
+      log.info("MCP OAuth bearer rejected reason=access_token_invalidated");
       return null;
     }
     Access access = found.stream().filter(Objects::nonNull).findFirst().orElse(null);
@@ -183,6 +189,16 @@ public class McpController {
       return null;
     }
     return new Access(access.user(), tokenCategories);
+  }
+
+  private boolean isAccessTokenInvalidated(String metadataJson) {
+    if (metadataJson == null || metadataJson.isBlank()) return false;
+    try {
+      return json.readTree(metadataJson).path("metadata.token.invalidated").asBoolean(false);
+    } catch (com.fasterxml.jackson.core.JsonProcessingException malformedMetadata) {
+      log.warn("MCP OAuth bearer rejected reason=access_token_metadata_unreadable");
+      return true;
+    }
   }
 
   private static boolean looksLikeJwt(String token) {

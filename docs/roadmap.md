@@ -2,6 +2,7 @@
 
 ## Integrations
 
+- [x] Log OAuth and discovery endpoints ahead of Spring Security with safe diagnostics, expose RFC 9728 path-suffixed `/.well-known/oauth-protected-resource/mcp`, reject `/oauth2/revoke`-invalidated OAuth tokens immediately on `/mcp` and in Settings, and prune invalidated grants and stale abandoned consent rows.
 - [x] Restrict MCP OAuth reads to the intersection of the stored grant and the
   current access token's scopes, including after a reduced-scope refresh.
 - [x] Cancel OpenAI consent without granting checked permissions or issuing an authorization code.
