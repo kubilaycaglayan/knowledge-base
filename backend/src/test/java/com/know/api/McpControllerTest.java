@@ -168,4 +168,41 @@ class McpControllerTest {
         eq("oauth-token"), eq("https://kb.example.test/mcp"));
     verify(jdbc, never()).query(contains("mcp_access_token"), any(RowMapper.class), any());
   }
+
+  @Test void oauthBearerRejectsAccessTokenInvalidatedByRevocation(CapturedOutput output)
+      throws Exception {
+    UUID user = UUID.randomUUID();
+    JdbcTemplate jdbc = mock(JdbcTemplate.class);
+    JwtDecoder decoder = mock(JwtDecoder.class);
+    @SuppressWarnings("unchecked") ObjectProvider<JwtDecoder> provider = mock(ObjectProvider.class);
+    when(provider.getIfAvailable()).thenReturn(decoder);
+    var jwt = Jwt.withTokenValue("revoked-oauth-token").header("alg", "RS256")
+        .subject(user.toString()).audience(List.of("https://kb.example.test/mcp"))
+        .claim("scope", List.of("kb:notes:read"))
+        .issuedAt(java.time.Instant.now()).expiresAt(java.time.Instant.now().plusSeconds(300)).build();
+    when(decoder.decode("revoked-oauth-token")).thenReturn(jwt);
+    when(jdbc.query(contains("oauth2_authorization"), any(RowMapper.class),
+        eq("revoked-oauth-token"), eq("https://kb.example.test/mcp")))
+        .thenAnswer(invocation -> {
+          java.sql.ResultSet row = mock(java.sql.ResultSet.class);
+          when(row.getString(1)).thenReturn(user.toString());
+          when(row.getString(2)).thenReturn("kb:notes:read");
+          when(row.getString(3)).thenReturn(
+              "{\"@class\":\"java.util.Collections$UnmodifiableMap\",\"metadata.token.invalidated\":true}");
+          @SuppressWarnings("unchecked") RowMapper<McpController.Access> mapper = invocation.getArgument(1);
+          return Collections.singletonList(mapper.mapRow(row, 0));
+        });
+    McpController oauthController = new McpController(jdbc, new ObjectMapper().findAndRegisterModules(), knowledge,
+        mock(LogService.class), mock(CalendarService.class), mock(TimerService.class), mock(ReportService.class),
+        search, mock(LabelManagementService.class), mock(PathRepository.class), mock(BoardRepository.class),
+        mock(BoardCardRepository.class), provider);
+
+    var response = oauthController.handle("Bearer revoked-oauth-token", "application/json",
+        new ObjectMapper().writeValueAsBytes(Map.of("id", 1, "method", "tools/list", "params", Map.of())),
+        "https://kb.example.test");
+
+    assertEquals(401, response.getStatusCode().value());
+    assertTrue(output.getOut().contains("MCP OAuth bearer rejected reason=access_token_invalidated"));
+    assertFalse(output.getOut().contains("revoked-oauth-token"));
+  }
 }

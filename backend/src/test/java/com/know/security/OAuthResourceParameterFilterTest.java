@@ -6,9 +6,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import jakarta.servlet.http.HttpServletResponse;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 
+@ExtendWith(OutputCaptureExtension.class)
 class OAuthResourceParameterFilterTest {
   private static final String ISSUER = "https://kb.example.test";
   private static final String RESOURCE = ISSUER + "/mcp";
@@ -18,7 +22,7 @@ class OAuthResourceParameterFilterTest {
       new OAuthResourceParameterFilter(ISSUER, CALLBACK);
 
   @Test
-  void initialAuthorizationMustNameTheProtectedResource() throws Exception {
+  void initialAuthorizationMustNameTheProtectedResource(CapturedOutput output) throws Exception {
     MockHttpServletRequest request = new MockHttpServletRequest("GET", "/oauth2/authorize");
     request.setServletPath("/oauth2/authorize");
     MockHttpServletResponse response = new MockHttpServletResponse();
@@ -27,6 +31,8 @@ class OAuthResourceParameterFilterTest {
 
     assertEquals(400, response.getStatus());
     assertTrue(response.getContentAsString().contains("invalid_target"));
+    assertTrue(output.getOut().contains("OAuth request rejected reason=invalid_target"));
+    assertTrue(output.getOut().contains("resourceState=missing"));
   }
 
   @Test
@@ -58,8 +64,9 @@ class OAuthResourceParameterFilterTest {
   }
 
   @Test
-  void consentPostRejectsScopeEscalation() throws Exception {
+  void consentPostRejectsScopeEscalation(CapturedOutput output) throws Exception {
     assertConsentPostRejected("client-1", "server-consent-state", "kb:notes:read kb:logs:read");
+    assertTrue(output.getOut().contains("OAuth consent rejected reason=invalid_scope"));
   }
 
   @Test
@@ -129,13 +136,20 @@ class OAuthResourceParameterFilterTest {
   }
 
   @Test
-  void tokenExchangeRejectsDifferentResourceAndAcceptsConfiguredResource() throws Exception {
+  void tokenExchangeRejectsDifferentResourceAndAcceptsConfiguredResource(CapturedOutput output)
+      throws Exception {
     MockHttpServletRequest wrong = new MockHttpServletRequest("POST", "/oauth2/token");
     wrong.setServletPath("/oauth2/token");
-    wrong.addParameter("resource", ISSUER + "/else");
+    wrong.addParameter("grant_type", "refresh_token");
+    wrong.addParameter("refresh_token", "do-not-log-refresh-secret");
+    wrong.addParameter("resource", RESOURCE + "/");
     MockHttpServletResponse rejected = new MockHttpServletResponse();
     filter.doFilter(wrong, rejected, (req, res) -> { throw new AssertionError("Unexpected continuation"); });
     assertEquals(400, rejected.getStatus());
+    assertTrue(output.getOut().contains("OAuth request rejected reason=invalid_target"));
+    assertTrue(output.getOut().contains("grantType=refresh_token"));
+    assertTrue(output.getOut().contains("resourceState=trailing_slash"));
+    assertFalse(output.getOut().contains("do-not-log-refresh-secret"));
 
     MockHttpServletRequest correct = new MockHttpServletRequest("POST", "/oauth2/token");
     correct.setServletPath("/oauth2/token");

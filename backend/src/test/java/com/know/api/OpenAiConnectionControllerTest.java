@@ -113,4 +113,74 @@ class OpenAiConnectionControllerTest {
 
     assertEquals(404, error.getStatusCode().value());
   }
+
+  @Test
+  void listAndLabelExcludeRevokedGrantsWhileKeepingGrantsWithActiveRefreshTokens() {
+    var dataSource =
+        new org.springframework.jdbc.datasource.DriverManagerDataSource(
+            "jdbc:h2:mem:openai_connections_revoked;MODE=PostgreSQL;DB_CLOSE_DELAY=-1", "sa", "");
+    JdbcTemplate jdbc = new JdbcTemplate(dataSource);
+    jdbc.execute(
+        "create table oauth2_registered_client (id varchar(100) primary key, client_name varchar(200) not null)");
+    jdbc.execute(
+        "create table oauth2_authorization (id varchar(100) primary key, registered_client_id varchar(100) not null, "
+            + "principal_name varchar(200) not null, authorized_scopes varchar(1000), "
+            + "access_token_expires_at timestamp with time zone, access_token_metadata text, "
+            + "refresh_token_expires_at timestamp with time zone, refresh_token_metadata text, "
+            + "connection_label varchar(100))");
+    jdbc.update(
+        "insert into oauth2_registered_client(id, client_name) values('client-1', 'Recall Personal Knowledge Base')");
+
+    UUID activeId = UUID.randomUUID();
+    UUID revokedRefreshId = UUID.randomUUID();
+    UUID accessOnlyRevokedId = UUID.randomUUID();
+    UUID noRefreshRevokedId = UUID.randomUUID();
+    var future = java.time.OffsetDateTime.now(java.time.ZoneOffset.UTC).plusDays(15);
+    String validMeta = "{\"metadata.token.invalidated\":false}";
+    String invalidatedMeta = "{\"metadata.token.invalidated\":true}";
+
+    jdbc.update(
+        "insert into oauth2_authorization values(?,?,?,?,?,?,?,?,?)",
+        activeId.toString(), "client-1", "owner-1", "kb:notes:read",
+        future, validMeta, future, validMeta, null);
+    jdbc.update(
+        "insert into oauth2_authorization values(?,?,?,?,?,?,?,?,?)",
+        revokedRefreshId.toString(), "client-1", "owner-1", "kb:notes:read",
+        future, invalidatedMeta, future, invalidatedMeta, "Old scanner");
+    jdbc.update(
+        "insert into oauth2_authorization values(?,?,?,?,?,?,?,?,?)",
+        accessOnlyRevokedId.toString(), "client-1", "owner-1", "kb:logs:read",
+        future, invalidatedMeta, future, validMeta, null);
+    jdbc.update(
+        "insert into oauth2_authorization values(?,?,?,?,?,?,?,?,?)",
+        noRefreshRevokedId.toString(), "client-1", "owner-1", "kb:logs:read",
+        future, invalidatedMeta, null, null, null);
+
+    var controller = new OpenAiConnectionController(jdbc, true);
+    var auth = new TestingAuthenticationToken("owner-1", "");
+
+    List<UUID> listedIds = controller.list(auth).stream().map(OpenAiConnectionController.Connection::id).toList();
+    assertEquals(2, listedIds.size());
+    assertTrue(listedIds.contains(activeId));
+    assertTrue(listedIds.contains(accessOnlyRevokedId));
+    assertFalse(listedIds.contains(revokedRefreshId));
+    assertFalse(listedIds.contains(noRefreshRevokedId));
+
+    assertEquals(
+        404,
+        assertThrows(
+                ResponseStatusException.class,
+                () -> controller.label(auth, revokedRefreshId.toString(), new OpenAiConnectionController.LabelRequest("Renamed")))
+            .getStatusCode()
+            .value());
+    assertEquals(
+        404,
+        assertThrows(
+                ResponseStatusException.class,
+                () -> controller.label(auth, noRefreshRevokedId.toString(), new OpenAiConnectionController.LabelRequest("Renamed")))
+            .getStatusCode()
+            .value());
+    controller.label(auth, activeId.toString(), new OpenAiConnectionController.LabelRequest("Active ChatGPT"));
+    controller.label(auth, accessOnlyRevokedId.toString(), new OpenAiConnectionController.LabelRequest("Refreshable"));
+  }
 }
